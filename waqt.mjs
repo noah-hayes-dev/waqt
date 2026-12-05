@@ -1,5 +1,5 @@
 /**
- * waqt — Arabic (dialect-first) date, time and number resolver for tool calls.
+ * waqt - Arabic (dialect-first) date, time and number resolver for tool calls.
  *
  * Give it what a person actually said ("فكرني بكرة الساعة ٧ ونص") plus a
  * reference time and a timezone, and it returns ISO 8601 timestamps, the
@@ -10,7 +10,7 @@
  * MIT.
  */
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -230,7 +230,7 @@ function numberWordValue(token) {
   if (!token || token.type !== 'word') return null;
   const t = token.text;
   if (NUM_WORD[t] !== undefined) return NUM_WORD[t];
-  // "وعشرين", "وميه" — the conjunction glued onto the word
+  // "وعشرين", "وميه" - the conjunction glued onto the word
   if (t.length > 2 && t[0] === 'و' && NUM_WORD[t.slice(1)] !== undefined) return NUM_WORD[t.slice(1)];
   return null;
 }
@@ -543,6 +543,15 @@ function extractAtoms(tokens) {
       const mer = readMeridiem(tokens, end);
       if (mer) end = mer.end;
       push({ type: 'time', H: tok.value, M: third.value, period: mer ? mer.period : null, explicitHour: true, explicitMinute: true, span: [tok.start, tokens[end - 1].end] }, i, end);
+      continue;
+    }
+
+    // --- a bare hour straight before a part of day: "٩ بالليل", "٧ الصبح" ---
+    // without this the number is dropped and the part of day falls back to
+    // its default hour (19:00 for the evening), which is a wrong answer
+    if (tok.type === 'num' && next && next.type === 'word' && lookupWord(PERIOD, next.text) !== undefined
+        && lookupWord(PERIOD, next.text) !== 'midnight' && tok.value >= 1 && tok.value <= 12) {
+      push({ type: 'time', H: tok.value, M: 0, period: lookupWord(PERIOD, next.text), explicitHour: true, explicitMinute: false, span: [tok.start, next.end] }, i, i + 2);
       continue;
     }
 
@@ -1137,6 +1146,16 @@ export function parse(text, options = {}) {
         i++;
         continue;
       }
+    }
+    // "بعد تلات ايام الساعة ٥ العصر": whole days from now plus a clock time
+    // are one moment on that day, not two answers
+    if (adjacent && a.type === 'duration' && a.fromRef && b.type === 'time'
+        && DURATION_UNIT[a.surfaceUnit] >= 1440
+        && !['شهر', 'شهور', 'شهرين', 'سنه', 'سنين', 'سنتين'].includes(a.surfaceUnit)
+        && a.minutes % 1440 === 0) {
+      merged.push({ type: 'datetime', date: { type: 'date', rel: a.minutes / 1440, span: a.span }, time: b, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
     }
     if (adjacent && a.type === 'recurrence' && (b.type === 'time' || b.type === 'datetime')) {
       merged.push({ type: 'recurrence', freq: a.freq, weekday: a.weekday, time: b, span: [a.span[0], b.span[1]] });
