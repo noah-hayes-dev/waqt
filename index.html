@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>وقت — waqt</title>
+<title>وقت - waqt</title>
 <style>
   :root {
     --ink: #101418;
@@ -117,12 +117,12 @@
       <div>
         <label for="tz">المنطقة الزمنية</label>
         <select id="tz">
-          <option value="Africa/Cairo" selected>Africa/Cairo — القاهرة</option>
-          <option value="Asia/Riyadh">Asia/Riyadh — الرياض</option>
-          <option value="Asia/Dubai">Asia/Dubai — دبي</option>
-          <option value="Asia/Amman">Asia/Amman — عمّان</option>
-          <option value="Africa/Casablanca">Africa/Casablanca — الدار البيضاء</option>
-          <option value="Europe/London">Europe/London — لندن</option>
+          <option value="Africa/Cairo" selected>Africa/Cairo - القاهرة</option>
+          <option value="Asia/Riyadh">Asia/Riyadh - الرياض</option>
+          <option value="Asia/Dubai">Asia/Dubai - دبي</option>
+          <option value="Asia/Amman">Asia/Amman - عمّان</option>
+          <option value="Africa/Casablanca">Africa/Casablanca - الدار البيضاء</option>
+          <option value="Europe/London">Europe/London - لندن</option>
           <option value="UTC">UTC</option>
         </select>
       </div>
@@ -140,16 +140,17 @@
   </details>
 
   <footer>
-    <p><span class="dot"></span>كله بيحصل على جهازك: مفيش إنترنت، مفيش رفع، مفيش مفتاح API.</p>
+    <p><span class="dot"></span>الكتابة بتتحلل على جهازك: مفيش إنترنت، مفيش رفع، مفيش مفتاح API. زرار «اتكلم» بيستخدم خدمة التعرّف على الصوت بتاعة المتصفح نفسه، وفي كروم الصوت بيتبعت لسيرفر جوجل. المحرك مابيشوفش غير النص اللي بيرجع.</p>
     <p>لو الجملة تحتمل أكتر من معنى، بنقولك الفرض اللي افترضناه بدل ما نخمّن ونسكت.</p>
     <p>المحرك ملف واحد بصفر مكتبات، وبيشتغل كمان من التيرمنال.</p>
+    <p>لقيت جملة اتفهمت غلط؟ ابعتهالنا على <a href="mailto:noahhayesx@gmail.com">noahhayesx@gmail.com</a></p>
   </footer>
 </div>
 
 <div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
 <script type="module">
 /**
- * waqt — Arabic (dialect-first) date, time and number resolver for tool calls.
+ * waqt - Arabic (dialect-first) date, time and number resolver for tool calls.
  *
  * Give it what a person actually said ("فكرني بكرة الساعة ٧ ونص") plus a
  * reference time and a timezone, and it returns ISO 8601 timestamps, the
@@ -160,7 +161,7 @@
  * MIT.
  */
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -380,7 +381,7 @@ function numberWordValue(token) {
   if (!token || token.type !== 'word') return null;
   const t = token.text;
   if (NUM_WORD[t] !== undefined) return NUM_WORD[t];
-  // "وعشرين", "وميه" — the conjunction glued onto the word
+  // "وعشرين", "وميه" - the conjunction glued onto the word
   if (t.length > 2 && t[0] === 'و' && NUM_WORD[t.slice(1)] !== undefined) return NUM_WORD[t.slice(1)];
   return null;
 }
@@ -693,6 +694,15 @@ function extractAtoms(tokens) {
       const mer = readMeridiem(tokens, end);
       if (mer) end = mer.end;
       push({ type: 'time', H: tok.value, M: third.value, period: mer ? mer.period : null, explicitHour: true, explicitMinute: true, span: [tok.start, tokens[end - 1].end] }, i, end);
+      continue;
+    }
+
+    // --- a bare hour straight before a part of day: "٩ بالليل", "٧ الصبح" ---
+    // without this the number is dropped and the part of day falls back to
+    // its default hour (19:00 for the evening), which is a wrong answer
+    if (tok.type === 'num' && next && next.type === 'word' && lookupWord(PERIOD, next.text) !== undefined
+        && lookupWord(PERIOD, next.text) !== 'midnight' && tok.value >= 1 && tok.value <= 12) {
+      push({ type: 'time', H: tok.value, M: 0, period: lookupWord(PERIOD, next.text), explicitHour: true, explicitMinute: false, span: [tok.start, next.end] }, i, i + 2);
       continue;
     }
 
@@ -1288,6 +1298,16 @@ function parse(text, options = {}) {
         continue;
       }
     }
+    // "بعد تلات ايام الساعة ٥ العصر": whole days from now plus a clock time
+    // are one moment on that day, not two answers
+    if (adjacent && a.type === 'duration' && a.fromRef && b.type === 'time'
+        && DURATION_UNIT[a.surfaceUnit] >= 1440
+        && !['شهر', 'شهور', 'شهرين', 'سنه', 'سنين', 'سنتين'].includes(a.surfaceUnit)
+        && a.minutes % 1440 === 0) {
+      merged.push({ type: 'datetime', date: { type: 'date', rel: a.minutes / 1440, span: a.span }, time: b, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
+    }
     if (adjacent && a.type === 'recurrence' && (b.type === 'time' || b.type === 'datetime')) {
       merged.push({ type: 'recurrence', freq: a.freq, weekday: a.weekday, time: b, span: [a.span[0], b.span[1]] });
       i++;
@@ -1464,16 +1484,16 @@ const micBtn = document.getElementById('mic');
 const clearBtn = document.getElementById('clear');
 
 const CODE_AR = {
-  'hour-ambiguous-next': 'الساعة تحتمل الصبح أو بالليل — خدت أقرب وقت جاي',
-  'hour-ambiguous-morning': 'الساعة تحتمل الصبح أو بالليل — افترضت الصبح. لو تقصد بالليل اكتب «بالليل» بعد الساعة',
-  'hour-ambiguous-past': 'القراءتين عدّوا النهاردة — خدت بكرة الصبح',
+  'hour-ambiguous-next': 'الساعة تحتمل الصبح أو بالليل - خدت أقرب وقت جاي',
+  'hour-ambiguous-morning': 'الساعة تحتمل الصبح أو بالليل - افترضت الصبح. لو تقصد بالليل اكتب «بالليل» بعد الساعة',
+  'hour-ambiguous-past': 'القراءتين عدّوا النهاردة - خدت بكرة الصبح',
   'time-passed-today': 'الوقت ده عدّى النهاردة',
-  'time-passed-tomorrow': 'الوقت ده عدّى النهاردة — خدت بكرة',
-  'part-of-day-default': 'مفيش ساعة محددة — خدت الساعة المعتادة للفترة دي',
+  'time-passed-tomorrow': 'الوقت ده عدّى النهاردة - خدت بكرة',
+  'part-of-day-default': 'مفيش ساعة محددة - خدت الساعة المعتادة للفترة دي',
   'date-today': '«النهاردة» محسوبة على الوقت المرجعي',
   'date-weekday-next': 'اليوم اتحدد كأقرب يوم جاي',
   'date-weekday-today': 'اليوم ده هو النهاردة',
-  'date-year-assumed': 'مفيش سنة — افترضت أقرب سنة جاية',
+  'date-year-assumed': 'مفيش سنة - افترضت أقرب سنة جاية',
   'date-next-month': '«الشهر الجاي» = نفس اليوم في الشهر الجاي',
   'date-next-week': '«الأسبوع الجاي» = نفس اليوم بعد أسبوع',
   'date-next-year': '«السنة الجاية» = نفس التاريخ السنة الجاية',
@@ -1481,7 +1501,7 @@ const CODE_AR = {
   'date-start-of-month': '«أول الشهر» = أول يوم في الشهر الجاي',
   'date-mid-month': '«نص الشهر» = يوم ١٥',
   'duration-from-now': 'محسوبة من الوقت المرجعي، بنفس وقت اليوم',
-  'vague-interval': 'فترة تقريبية — افترضت ١٥ دقيقة',
+  'vague-interval': 'فترة تقريبية - افترضت ١٥ دقيقة',
   'vague-now': '«دلوقتي» = الوقت المرجعي',
   'midnight': '١٢ بالليل = منتصف الليل',
   'clock-to-the-hour': '«إلا» = قبل الساعة',
