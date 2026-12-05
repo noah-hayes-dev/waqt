@@ -67,3 +67,26 @@ test('a phrase with no time in it stays unanswered', () => {
   assert.equal(all('هكلمك بعد الصلاة').length, 0);
   assert.equal(all('فكرني قبل ما أنام').length, 0);
 });
+
+test('a bare hour straight before a part of day keeps its hour', () => {
+  assert.equal(first('بكرة ٩ بالليل').resolved.iso, '2026-12-06T21:00:00+02:00');
+  assert.equal(first('الخميس الجاي ٩ بالليل').resolved.iso, '2026-12-10T21:00:00+02:00');
+  assert.equal(first('بكرة ٧ الصبح').resolved.iso, '2026-12-06T07:00:00+02:00');
+  assert.equal(first('٥ العصر').resolved.iso, '2026-12-05T17:00:00+02:00');
+});
+
+test('whole days from now plus a clock time is one answer', () => {
+  const m = all('بعد تلات ايام الساعة ٥ العصر');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].resolved.iso, '2026-12-08T17:00:00+02:00');
+  assert.equal(first('بعد يومين الساعة ٧ الصبح').resolved.iso, '2026-12-07T07:00:00+02:00');
+});
+
+test('days from now without a clock time still keep the time of day', () => {
+  assert.equal(first('بعد ٣ ايام').resolved.iso, '2026-12-08T16:40:00+02:00');
+  assert.equal(first('بعد ساعتين').resolved.iso, '2026-12-05T18:40:00+02:00');
+});
+
+test('a month date is not read as an hour before a part of day', () => {
+  assert.equal(first('١٥ يناير').resolved.date, '2027-01-15');
+});
