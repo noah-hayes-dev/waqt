@@ -1,6 +1,6 @@
 # waqt · وقت
 
-**Try it: https://noah-hayes-dev.github.io/waqt/** — one page, works on a phone, runs entirely in the browser.
+**Try it: https://noah-hayes-dev.github.io/waqt/** - one page, works on a phone, the text parsing runs entirely in the browser. The microphone button uses your browser's own speech service (see below).
 
 
 Resolve Arabic the way people actually speak it into dates, times and numbers that a tool call can use.
@@ -18,7 +18,7 @@ confidence 0.83
 assumed    hour 7 could be morning or evening: assumed morning (07:30). Say "7 بالليل" for evening.
 ```
 
-One file, no dependencies, no network, no API key. Runs in Node and in the browser.
+One file, no dependencies, no network, no API key. Runs in Node and in the browser. The parser never makes a network call. The demo page's microphone button is a separate thing: it uses the browser's own speech recognition, and in Chrome that sends the audio to Google's speech service.
 
 ## Why this exists
 
@@ -32,7 +32,7 @@ The libraries that do exist handle MSA, or manuscript dates, or transliteration.
 
 `index.html` is the whole engine and the page in one file. Open it in any
 browser, on a phone or a laptop, with no server and no network. Type a phrase and
-it resolves in front of you.
+it resolves in front of you. Typing never leaves your device. The microphone button, if your browser shows one, hands the audio to the browser's speech service to turn it into text, and that service may be online. The engine only ever sees the text that comes back.
 
 It is also the repository's front page: https://noah-hayes-dev.github.io/waqt/
 
@@ -121,7 +121,7 @@ Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in Decembe
 
 ## What it does not do
 
-- **No speech recognition.** It resolves text. Feed it what Whisper or a person typed.
+- **No speech recognition of its own.** The engine resolves text. The demo page's microphone button borrows the browser's speech recognition (`ar-EG`), which may send audio to the browser vendor's server. Feed the library what Whisper or a person typed if you need everything local.
 - **No Arabizi.** `bukra` is not `بكرة` here. Transliteration is a different problem with its own tools.
 - **No English month names.** `May` and `March` are ordinary English words, and guessing wrong there is exactly the mistake this library avoids.
 - **No chains.** "بعد ٣ أيام من يوم التلات" resolves the first part only.
