@@ -1,0 +1,14 @@
+{
+  "name": "waqt",
+  "version": "0.1.0",
+  "description": "Arabic (dialect-first) date, time and number resolver for tool calls. Zero dependencies.",
+  "type": "module",
+  "main": "waqt.mjs",
+  "exports": { ".": "./waqt.mjs" },
+  "bin": { "waqt": "waqt-cli.mjs" },
+  "scripts": { "test": "node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs" },
+  "keywords": ["arabic","egyptian","dialect","date","time","nlp","function-calling","agents","llm"],
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "files": ["waqt.mjs","waqt-cli.mjs","README.md","LICENSE"]
+}
