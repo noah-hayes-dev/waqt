@@ -1,0 +1,141 @@
+# waqt · وقت
+
+**Try it: https://noah-hayes-dev.github.io/waqt/** - one page, works on a phone, the text parsing runs entirely in the browser. The microphone button uses your browser's own speech service (see below).
+
+
+Resolve Arabic the way people actually speak it into dates, times and numbers that a tool call can use.
+
+```bash
+$ waqt --now 2026-12-05T16:40:00 --tz Africa/Cairo "فكرني بكرة الساعة ٧ ونص"
+input      فكرني بكرة الساعة ٧ ونص
+reference  2026-12-05T16:40:00+02:00  (Africa/Cairo)
+
+match      بكرة الساعة ٧ ونص
+kind       datetime
+resolved   2026-12-06T07:30:00+02:00
+human      Sunday 6 December 2026, 07:30 (Africa/Cairo)
+confidence 0.83
+assumed    hour 7 could be morning or evening: assumed morning (07:30). Say "7 بالليل" for evening.
+```
+
+One file, no dependencies, no network, no API key. Runs in Node and in the browser. The parser never makes a network call. The demo page's microphone button is a separate thing: it uses the browser's own speech recognition, and in Chrome that sends the audio to Google's speech service.
+
+## Why this exists
+
+Arabic function calling is where agents fall over. An independent Arabic AI research review of the public function-calling datasets reports GPT-4o zero-shot argument exact match of **0.070** on Arabic requests, with the main failure being argument extraction: dialect time words get passed through untouched, so `"date": "بكرة"` ends up in a booking call instead of a date ([Bayanat Labs, October 2026](https://www.bayanatlabs.com/insights/arabic-function-calling-datasets)).
+
+The libraries that do exist handle MSA, or manuscript dates, or transliteration. A GitHub search for `arabic temporal tagger` and `arabic time expression extraction` returns no repositories at all.
+
+`waqt` does the small, boring, high-stakes part: it turns what a person said into an ISO 8601 timestamp, and it says out loud what it had to assume.
+
+## The demo page
+
+`index.html` is the whole engine and the page in one file. Open it in any
+browser, on a phone or a laptop, with no server and no network. Type a phrase and
+it resolves in front of you. Typing never leaves your device. The microphone button, if your browser shows one, hands the audio to the browser's speech service to turn it into text, and that service may be online. The engine only ever sees the text that comes back.
+
+It is also the repository's front page: https://noah-hayes-dev.github.io/waqt/
+
+To run the CLI without cloning, copy `waqt.mjs` and `waqt-cli.mjs` into one folder and run `node waqt-cli.mjs "بكرة الساعة ٧"`.
+
+## Install
+
+```bash
+git clone <this repo> waqt
+cd waqt
+node waqt-cli.mjs "بكرة الساعة ٧ ونص"
+```
+
+No `npm install`. Node 18 or newer. In the browser, import `waqt.mjs` directly.
+
+## Use it as a library
+
+```js
+import { parse } from './waqt.mjs';
+
+const out = parse('فكرني بكرة الساعة ٧ ونص', {
+  now: '2026-12-05T16:40:00+02:00',   // the moment the person spoke
+  timezone: 'Africa/Cairo',           // their zone, DST included
+});
+
+out.matches[0].resolved.iso;          // "2026-12-06T07:30:00+02:00"
+out.matches[0].certainty;             // "assumed"
+out.matches[0].assumptions;           // ["hour 7 could be morning or evening: assumed morning (07:30)..."]
+```
+
+`parse` returns every match in the text, each with the exact span it came from:
+
+```json
+{
+  "ok": true,
+  "ambiguous": true,
+  "input": "فكرني بكرة الساعة ٧ ونص",
+  "reference": { "iso": "2026-12-05T16:40:00+02:00", "timezone": "Africa/Cairo" },
+  "matches": [
+    {
+      "surface": "بكرة الساعة ٧ ونص",
+      "span": [7, 24],
+      "kind": "datetime",
+      "resolved": {
+        "iso": "2026-12-06T07:30:00+02:00",
+        "date": "2026-12-06",
+        "time": "07:30",
+        "weekday": "Sunday",
+        "human": "Sunday 6 December 2026, 07:30 (Africa/Cairo)"
+      },
+      "certainty": "assumed",
+      "confidence": 0.83,
+      "assumptions": ["hour 7 could be morning or evening: assumed morning (07:30). Say \"7 بالليل\" for evening."]
+    }
+  ]
+}
+```
+
+## The rule it is built around
+
+A timestamp that looks right and is wrong is worse than no timestamp. So:
+
+- Every match carries `certainty`: `exact` when the phrase determined the answer, `assumed` when it did not.
+- Every guess is written into `assumptions` in plain language.
+- When a phrase could be two times, the answer names the other one too.
+- A bare number is not a time. `٧` on its own returns nothing.
+
+## What it understands
+
+| Kind | Examples |
+| --- | --- |
+| Day words | النهاردة · بكرة · بعد بكرة · امبارح · أول امبارح |
+| Weekdays | يوم التلات · الجمعة الجاية · الحد · يوم الخميس |
+| Weeks, months, years | الأسبوع اللي جاي · الشهر الجاي · الشهر اللي فات · السنة الجاية · أول الشهر · نص الشهر · آخر الشهر · للشهر اللي جاي |
+| Dates | ٢٥/١٢ · ٢٥-١٢-٢٠٢٦ · ٢٥ ديسمبر · ٥ يناير الساعة ٩ · يوم ٢٨ · يوم ٩ ديسمبر الساعة ١١ |
+| Clock | الساعة ٧ · ٧:٣٠ · ٧ ونص · ٧ وربع · ٧ إلا ربع · ١٠ إلا تلت · الساعة تسعة |
+| Parts of day | الصبح · الضهر · العصر · المغرب · بالليل · نص الليل · الفجر · بعد المغرب |
+| Durations | بعد ساعتين · بعد ٣ أيام · خلال نص ساعة · بعد تلات أسابيع · يومين · ٣٠ دقيقة |
+| Recurrence | كل يوم الساعة ٩ الصبح · كل أسبوع · كل تلات · كل شهر |
+| Numbers and money | مية وعشرين · ألفين · تلاته الاف · ٥٠٠ جنيه · ٢٠ دولار |
+| English in the same note | tomorrow at 7pm · 4:00 p.m. · in 2 hours · next week · friday at 10am · day after tomorrow |
+
+Digits, Arabic-Indic digits (٧) and numbers written as words all work, including the Egyptian forms: تلاتين، ميتين، تمنميه، تلاتلاف.
+
+Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in December and +03:00 in July, and a phrase resolved in July keeps the July offset.
+
+## What it does not do
+
+- **No speech recognition of its own.** The engine resolves text. The demo page's microphone button borrows the browser's speech recognition (`ar-EG`), which may send audio to the browser vendor's server. Feed the library what Whisper or a person typed if you need everything local.
+- **No Arabizi.** `bukra` is not `بكرة` here. Transliteration is a different problem with its own tools.
+- **No English month names.** `May` and `March` are ordinary English words, and guessing wrong there is exactly the mistake this library avoids.
+- **No chains.** "بعد ٣ أيام من يوم التلات" resolves the first part only.
+- **No calendar arithmetic beyond the clock.** No working days, no holidays, no prayer times.
+- **Egyptian and Gulf phrasing first.** Levantine and Moroccan forms are only partly covered.
+
+## Tests
+
+```bash
+node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
+```
+
+48 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
+
+## License
+
+MIT.
