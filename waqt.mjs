@@ -10,7 +10,7 @@
  * MIT.
  */
 
-export const VERSION = '0.1.1';
+export const VERSION = '0.1.2';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -186,10 +186,19 @@ const PERIOD = {
   'الصبح': 'am',
   'الفجر': 'dawn',
   'الضهر': 'noon',
+  'الظهر': 'noon',
   'العصر': 'asr',
   'المغرب': 'maghrib',
   'الليل': 'pm',
   'بالليل': 'pm',
+  // spelled without the article, and the MSA endings people type
+  'ضهر': 'noon', 'ظهر': 'noon',
+  'صباح': 'am', 'صباحا': 'am', 'الصباح': 'am',
+  'مساء': 'pm', 'مساءا': 'pm', 'مسائا': 'pm', 'المسا': 'pm',
+  'ظهرا': 'noon', 'عصرا': 'asr', 'مغربا': 'maghrib', 'فجرا': 'dawn',
+  'ليلا': 'pm', 'بالعشا': 'pm',
+  // "الليلة" is tonight, not today
+  'الليله': 'pm',
 };
 
 // the hour a part of day stands for when no hour is given
@@ -221,6 +230,15 @@ const VAGUE = {
 const VAGUE_AFTER = { 'شويه': 15, 'شوي': 15, 'قليل': 15, 'شويتين': 30, 'لحظه': 5, 'لحظة': 5 };
 
 const FRACTION_WORDS = { 'نص': 0.5, 'نصف': 0.5, 'ربع': 0.25, 'تلت': 1 / 3, 'ثلث': 1 / 3 };
+
+// the same words with the article, as they arrive after "و": "٧ والنص"
+const FRACTION_ART = { 'النص': 0.5, 'النصف': 0.5, 'الربع': 0.25, 'التلت': 1 / 3, 'الثلث': 1 / 3 };
+
+function fractionValue(word) {
+  if (word === undefined) return undefined;
+  if (FRACTION_WORDS[word] !== undefined) return FRACTION_WORDS[word];
+  return FRACTION_ART[word];
+}
 
 /* ------------------------------------------------------------------ *
  * 3. Number parsing
@@ -369,6 +387,8 @@ function referenceLocal(instant, timeZone) {
  * 5. Atom extraction
  * ------------------------------------------------------------------ */
 
+const PLURAL_UNITS = new Set(['ايام', 'ساعات', 'دقايق', 'شهور', 'اسابيع', 'سنين', 'ثواني']);
+
 const DUAL_UNITS = { 'ساعتين': 120, 'يومين': 2880, 'اسبوعين': 20160, 'شهرين': 86400, 'سنتين': 1051200, 'دقيقتين': 2, 'ثانيتين': 2 / 60 };
 
 function readTimeSpec(tokens, i) {
@@ -391,7 +411,7 @@ function readTimeSpec(tokens, i) {
   } else {
     // "ونص" arrives as one word; "و نص" as two tokens
     const glued = tokens[j] && tokens[j].type === 'word' ? tokens[j].text : '';
-    const gluedMap = { 'ونص': 0.5, 'ونصف': 0.5, 'والربع': 0.25, 'وربع': 0.25, 'وتلت': 1 / 3, 'وثلث': 1 / 3 };
+    const gluedMap = { 'ونص': 0.5, 'ونصف': 0.5, 'والنص': 0.5, 'والنصف': 0.5, 'والربع': 0.25, 'وربع': 0.25, 'وتلت': 1 / 3, 'وثلث': 1 / 3 };
     if (gluedMap[glued] !== undefined) {
       minute = Math.round(gluedMap[glued] * 60);
       j++;
@@ -402,8 +422,8 @@ function readTimeSpec(tokens, i) {
         minute = nxt.value;
         j += 2;
         explicitMinute = true;
-      } else if (nxt && nxt.type === 'word' && FRACTION_WORDS[nxt.text] !== undefined) {
-        minute = Math.round(FRACTION_WORDS[nxt.text] * 60);
+      } else if (nxt && nxt.type === 'word' && fractionValue(nxt.text) !== undefined) {
+        minute = Math.round(fractionValue(nxt.text) * 60);
         j += 2;
         explicitMinute = true;
       } else if (nxt && nxt.type === 'word' && numberWordValue(nxt) !== null) {
@@ -416,7 +436,7 @@ function readTimeSpec(tokens, i) {
     if (tokens[j] && tokens[j].type === 'word' && (tokens[j].text === 'الا' || tokens[j].text === 'الا')) {
       const nxt = tokens[j + 1];
       let sub = null;
-      if (nxt && nxt.type === 'word' && FRACTION_WORDS[nxt.text] !== undefined) sub = Math.round(FRACTION_WORDS[nxt.text] * 60);
+      if (nxt && nxt.type === 'word' && fractionValue(nxt.text) !== undefined) sub = Math.round(fractionValue(nxt.text) * 60);
       else if (nxt && nxt.type === 'num') sub = nxt.value;
       else if (nxt && nxt.type === 'word' && numberWordValue(nxt) !== null) sub = numberWordValue(nxt);
       if (sub !== null) {
@@ -539,6 +559,8 @@ function extractAtoms(tokens) {
 
     // --- clock with a colon: "٧:٣٠" ----------------------------------
     if (tok.type === 'num' && next && next.type === 'punct' && next.text === ':' && third && third.type === 'num') {
+      // "٢٥:٩٠" is not a time: refuse it instead of inventing 02:30
+      if (tok.value > 23 || third.value > 59) continue;
       let end = i + 3;
       const mer = readMeridiem(tokens, end);
       if (mer) end = mer.end;
@@ -562,11 +584,19 @@ function extractAtoms(tokens) {
         push({ type: 'time', H: tok.value, M: glued[next.text], explicitHour: true, explicitMinute: true, span: [tok.start, next.end] }, i, i + 2);
         continue;
       }
-      if ((next.text === 'الا') && third && third.type === 'word' && FRACTION_WORDS[third.text] !== undefined) {
-        const sub = Math.round(FRACTION_WORDS[third.text] * 60);
+      if ((next.text === 'الا') && third && third.type === 'word' && fractionValue(third.text) !== undefined) {
+        const sub = Math.round(fractionValue(third.text) * 60);
         let H = tok.value - 1;
         if (H < 0) H += 24;
         push({ type: 'time', H, M: (60 - sub) % 60, explicitHour: true, explicitMinute: true, span: [tok.start, third.end] }, i, i + 3);
+        continue;
+      }
+      // "١٢ إلا خمسة" is 11:55
+      if ((next.text === 'الا') && third && third.type === 'word' && numberWordValue(third) !== null) {
+        const sub = numberWordValue(third);
+        let H = tok.value - 1;
+        if (H < 0) H += 24;
+        push({ type: 'time', H, M: (60 - sub) % 60, explicitHour: true, explicitMinute: true, span: [tok.start, third.end], notes: ['read as "' + sub + ' to the hour"'] }, i, i + 3);
         continue;
       }
     }
@@ -594,10 +624,27 @@ function extractAtoms(tokens) {
     }
 
     // --- a day of the month on its own: "يوم ٢٨" ----------------------
-    if (tok.type === 'word' && tok.text === 'يوم' && next && next.type === 'num' && next.value >= 1 && next.value <= 31
-        && !(tokens[i + 2] && tokens[i + 2].type === 'word' && MONTH[tokens[i + 2].text] !== undefined)) {
-      push({ type: 'date', dom: next.value, span: [tok.start, next.end] }, i, i + 2);
-      continue;
+    if (tok.type === 'word' && tok.text === 'يوم' && next && next.type === 'num' && next.value >= 1 && next.value <= 31) {
+      const after = tokens[i + 2];
+      const isSlashDate = after && after.type === 'punct' && (after.text === '/' || after.text === '-');
+      const isMonthName = after && after.type === 'word' && MONTH[after.text] !== undefined;
+      if (!isSlashDate && !isMonthName) {
+        // "يوم ٥ من الشهر الجاي" / "يوم ٣٠ الشهر الجاي"
+        let k = i + 2;
+        if (tokens[k] && tokens[k].type === 'word' && tokens[k].text === 'من') k++;
+        if (tokens[k] && tokens[k].type === 'word' && lookupWord(ANCHOR, tokens[k].text) === 'month') {
+          const q = tokens[k + 1];
+          const forward = q && q.type === 'word' && ['الجاي', 'الجايه', 'القادم', 'القادمه'].includes(q.text);
+          const back = q && q.type === 'word' && q.text === 'اللي' && tokens[k + 2] && ['فات', 'فاتت'].includes(tokens[k + 2].text);
+          if (forward || back) {
+            const end = back ? k + 3 : k + 2;
+            push({ type: 'date', monthRel: forward ? 1 : -1, day: next.value, span: [tok.start, tokens[end - 1].end] }, i, end);
+            continue;
+          }
+        }
+        push({ type: 'date', dom: next.value, span: [tok.start, next.end] }, i, i + 2);
+        continue;
+      }
     }
 
     // --- weekday: "يوم التلات", "الجمعة الجاي" -----------------------
@@ -607,9 +654,10 @@ function extractAtoms(tokens) {
       let qualifier = null;
       const q = tokens[end];
       if (q && q.type === 'word' && ['الجاي', 'الجايه', 'القادم', 'القادمه', 'اللي'].includes(q.text)) {
-        qualifier = q.text;
+        qualifier = q.text === 'اللي' ? null : q.text;
         end++;
-        if (q.text === 'اللي' && tokens[end] && ['جاي', 'جايه'].includes(tokens[end].text)) end++;
+        if (q.text === 'اللي' && tokens[end] && ['جاي', 'جايه', 'القادم', 'القادمه'].includes(tokens[end].text)) { qualifier = 'الجاي'; end++; }
+        else if (q.text === 'اللي' && tokens[end] && ['فات', 'فاتت'].includes(tokens[end].text)) { qualifier = 'الفات'; end++; }
       }
       const prev = tokens[i - 1];
       if (prev && prev.type === 'word' && ['الجاي', 'الجايه'].includes(prev.text)) qualifier = prev.text;
@@ -647,7 +695,13 @@ function extractAtoms(tokens) {
     }
 
     if (tok.type === 'word' && ['اول', 'اخر', 'آخر', 'نص'].includes(tok.text) && next && next.type === 'word' && next.text === 'الشهر') {
-      push({ type: 'date', monthAnchor: tok.text, span: [tok.start, next.end] }, i, i + 2);
+      let end = i + 2;
+      let rel = 0;
+      const q = tokens[end];
+      if (q && q.type === 'word' && ['الجاي', 'الجايه', 'القادم', 'القادمه'].includes(q.text)) { rel = 1; end++; }
+      else if (q && q.type === 'word' && q.text === 'اللي' && tokens[end + 1] && ['جاي', 'جايه'].includes(tokens[end + 1].text)) { rel = 1; end += 2; }
+      else if (q && q.type === 'word' && q.text === 'اللي' && tokens[end + 1] && ['فات', 'فاتت'].includes(tokens[end + 1].text)) { rel = -1; end += 2; }
+      push({ type: 'date', monthAnchor: tok.text, monthAnchorRel: rel, span: [tok.start, tokens[end - 1].end] }, i, end);
       continue;
     }
 
@@ -659,21 +713,34 @@ function extractAtoms(tokens) {
       continue;
     }
 
-    // --- "بعد المغرب", "بعد الضهر" -----------------------------------
-    if (tok.type === 'word' && tok.text === 'بعد' && next && next.type === 'word' && lookupWord(PERIOD, next.text) !== undefined) {
-      const per = next.text === 'الضهر' ? 'pm' : lookupWord(PERIOD, next.text);
-      push({ type: 'time', H: null, M: 0, period: per, span: [tok.start, next.end] }, i, i + 2);
+    // --- "بعد المغرب", "قبل المغرب" -----------------------------------
+    if (tok.type === 'word' && (tok.text === 'بعد' || tok.text === 'قبل') && next && next.type === 'word' && lookupWord(PERIOD, next.text) !== undefined) {
+      const per = lookupWord(PERIOD, next.text);
+      const before = tok.text === 'قبل';
+      const baseHour = PERIOD_HOUR[per] !== undefined ? PERIOD_HOUR[per] : 18;
+      // "بعد الضهر" is the afternoon, not noon itself; the rest keep their hour
+      const hour = before
+        ? (baseHour + 23) % 24
+        : (per === 'noon' ? PERIOD_HOUR.asr : per === 'dawn' ? baseHour + 1 : baseHour);
+      push({
+        type: 'time', H: hour, M: 0, period: per, explicitHour: true, span: [tok.start, next.end],
+        notes: [before
+          ? 'before "' + next.text + '": took the hour before it (' + pad2(hour) + ':00)'
+          : 'after "' + next.text + '": took its usual hour (' + pad2(hour) + ':00)'],
+      }, i, i + 2);
       continue;
     }
 
     // --- duration: "بعد ٣ أيام", "خلال ساعتين", "بعد نص ساعة" --------
-    if (tok.type === 'word' && ['بعد', 'خلال', 'في', 'لمده', 'مده'].includes(tok.text)) {
-      const dur = readDuration(tokens, i + 1);
+    if (tok.type === 'word' && ['بعد', 'خلال', 'في', 'لمده', 'مده', 'كمان'].includes(tok.text)) {
+      // "في يوم ٥" names a day of the month, not a one-day duration
+      const dayOfMonthFollows = next && next.type === 'word' && next.text === 'يوم' && tokens[i + 2] && tokens[i + 2].type === 'num';
+      const dur = dayOfMonthFollows ? null : readDuration(tokens, i + 1);
       if (dur) {
         let end = dur.end;
         // "من النهاردة" / "من دلوقتي" only repeats the reference time
         if (tokens[end] && tokens[end].type === 'word' && tokens[end].text === 'من' && tokens[end + 1] && lookupWord(REL_DAY, tokens[end + 1].text) === 0) end += 2;
-        push({ type: 'duration', minutes: dur.minutes, fromRef: tok.text === 'بعد' || tok.text === 'خلال' || tok.text === 'في', span: [tok.start, tokens[end - 1].end], surfaceUnit: dur.unit }, i, end);
+        push({ type: 'duration', minutes: dur.minutes, fromRef: true, span: [tok.start, tokens[end - 1].end], surfaceUnit: dur.unit }, i, end);
         continue;
       }
     }
@@ -681,10 +748,16 @@ function extractAtoms(tokens) {
     // --- bare duration: "ساعتين", "نص ساعة", "٣٠ دقيقة" ----------------
     const BARE_TIME_UNIT = new Set(['ثانيه', 'دقيقه', 'ساعه', 'ثواني', 'دقايق', 'ساعات']);
     if ((tok.type === 'word' && (BARE_TIME_UNIT.has(tok.text) || DUAL_UNITS[tok.text] !== undefined || FRACTION_WORDS[tok.text] !== undefined))
-        || (tok.type === 'num' && next && next.type === 'word' && DURATION_UNIT[next.text] !== undefined)) {
+        || (tok.type === 'num' && next && next.type === 'word' && DURATION_UNIT[next.text] !== undefined)
+        || (tok.type === 'word' && numberWordValue(tok) !== null && next && next.type === 'word' && DURATION_UNIT[next.text] !== undefined)) {
       const dur = readDuration(tokens, i);
       if (dur) {
-        push({ type: 'duration', minutes: dur.minutes, fromRef: false, span: [tok.start, tokens[dur.end - 1].end], surfaceUnit: dur.unit }, i, dur.end);
+        let end = dur.end;
+        let fromRef = false;
+        // "يومين من دلوقتي" counts from now, and "دلوقتي" must not come
+        // back as a second answer
+        if (tokens[end] && tokens[end].type === 'word' && tokens[end].text === 'من' && tokens[end + 1] && lookupWord(REL_DAY, tokens[end + 1].text) === 0) { end += 2; fromRef = true; }
+        push({ type: 'duration', minutes: dur.minutes, fromRef, span: [tok.start, tokens[end - 1].end], surfaceUnit: dur.unit }, i, end);
         continue;
       }
     }
@@ -823,13 +896,16 @@ function readDuration(tokens, i) {
     j++;
     let minutes = DUAL_UNITS[unitTok.text];
     const w = tokens[j];
-    if (w && w.type === 'word' && ['ونص', 'ونصف'].includes(w.text)) { minutes += (DURATION_UNIT[unitTok.text] || 0) * 0.5; j++; }
-    else if (isConjunction(w) && tokens[j + 1] && tokens[j + 1].text === 'نص') { minutes += (DURATION_UNIT[unitTok.text] || 0) * 0.5; j += 2; }
+    const halfUnit = minutes / 4; // half of one unit: "ساعتين ونص" is 2.5 hours, not 3
+    if (w && w.type === 'word' && ['ونص', 'ونصف'].includes(w.text)) { minutes += halfUnit; j++; }
+    else if (isConjunction(w) && tokens[j + 1] && tokens[j + 1].text === 'نص') { minutes += halfUnit; j += 2; }
     return { minutes: Math.round(minutes), end: j, unit: unitTok.text };
   }
   // fraction first: "نص ساعة", "ربع ساعة", "تلت ساعة"
   let value = null;
+  let fracTok = null;
   if (tokens[j] && tokens[j].type === 'word' && FRACTION_WORDS[tokens[j].text] !== undefined) {
+    fracTok = tokens[j].text;
     value = FRACTION_WORDS[tokens[j].text];
     j++;
   } else {
@@ -846,12 +922,22 @@ function readDuration(tokens, i) {
   // dual forms already carry the "2": "ساعتين" = 120, so only multiply when
   // the unit is a plain unit
   const dual = DUAL_UNITS[unitTok.text] !== undefined;
+  // "تلت أيام" is three days, not a third of a day: a fraction needs a
+  // singular unit to mean a fraction
+  if (PLURAL_UNITS.has(unitTok.text) && (fracTok === 'تلت' || fracTok === 'ثلث')) value = 3;
   let minutes = dual ? unitMinutes : value * unitMinutes;
   if (dual && value !== 1) minutes = value * unitMinutes;
   // "ساعة ونص"
   const w = tokens[j];
   if (w && w.type === 'word' && ['ونص', 'ونصف'].includes(w.text)) { minutes += unitMinutes * 0.5; j++; }
   else if (isConjunction(w) && tokens[j + 1] && tokens[j + 1].text === 'نص') { minutes += unitMinutes * 0.5; j += 2; }
+  // "بعد ساعتين إلا ربع" / "ساعة إلا خمسة": take time off the unit
+  else if (w && w.type === 'word' && w.text === 'الا' && tokens[j + 1] && tokens[j + 1].type === 'word') {
+    const f = fractionValue(tokens[j + 1].text);
+    const n = numberWordValue(tokens[j + 1]);
+    if (f !== undefined) { minutes -= unitMinutes * f; j += 2; }
+    else if (n !== null) { minutes -= n; j += 2; }
+  }
   return { minutes: Math.round(minutes), end: j, unit: unitTok.text };
 }
 
@@ -859,8 +945,15 @@ function readDuration(tokens, i) {
  * 7. Resolution
  * ------------------------------------------------------------------ */
 
+function validYmd(y, m, d) {
+  if (!(y >= 1900 && y <= 2200)) return false;
+  if (!(m >= 1 && m <= 12)) return false;
+  if (!(d >= 1 && d <= lastDayOfMonth(y, m))) return false;
+  return true;
+}
+
 function resolveDate(atom, ref, notes) {
-  if (atom.y && atom.m && atom.d) return dateOnly(atom.y, atom.m, atom.d);
+  if (atom.y && atom.m && atom.d) return validYmd(atom.y, atom.m, atom.d) ? dateOnly(atom.y, atom.m, atom.d) : null;
   if (atom.d && atom.m) {
     let y = atom.y;
     if (!y) {
@@ -869,7 +962,8 @@ function resolveDate(atom, ref, notes) {
       if (candidate < Date.UTC(ref.y, ref.m - 1, ref.d)) y += 1;
       notes.push('no year given: assumed ' + y + ' (next time that date comes round)');
     }
-    return dateOnly(y, atom.m, atom.d);
+    // 30 February and 31 April do not exist: no answer is better than a wrong one
+    return validYmd(y, atom.m, atom.d) ? dateOnly(y, atom.m, atom.d) : null;
   }
   if (atom.dom) {
     let y = ref.y;
@@ -892,17 +986,23 @@ function resolveDate(atom, ref, notes) {
   if (atom.weekday !== undefined) {
     const todayWd = weekdayOf(ref.y, ref.m, ref.d);
     let delta = (atom.weekday - todayWd + 7) % 7;
-    if (atom.qualifier) {
-      const forward = ['الجاي', 'الجايه', 'القادم', 'القادمه'].includes(atom.qualifier);
-      if (forward && delta === 0) delta = 7;
-      if (forward && delta < 7 && atom.qualifier === 'اللي') delta += 0;
+    if (atom.qualifier === 'الفات') {
+      // "الخميس اللي فات" is the Thursday that has already gone
+      delta = -(((todayWd - atom.weekday + 7) % 7) || 7);
+      notes.push('"last ' + WEEKDAY_NAMES_EN[atom.weekday] + '" taken as the previous one');
+      return addDays(ref.y, ref.m, ref.d, delta);
     }
+    const forward = atom.qualifier && ['الجاي', 'الجايه', 'القادم', 'القادمه'].includes(atom.qualifier);
+    if (forward && delta === 0) delta = 7;
+    if (atom.weekNote) notes.push('"next week" with a weekday: took the coming ' + WEEKDAY_NAMES_EN[atom.weekday]);
     if (delta === 0) notes.push('the weekday is today: used today');
     else notes.push('the weekday resolved to the next ' + WEEKDAY_NAMES_EN[atom.weekday]);
     return addDays(ref.y, ref.m, ref.d, delta);
   }
   if (atom.weekRel) {
-    notes.push('"next week" taken as the same weekday next week');
+    notes.push(atom.weekRel < 0
+      ? '"last week" taken as the same weekday last week'
+      : '"next week" taken as the same weekday next week');
     return addDays(ref.y, ref.m, ref.d, 7 * atom.weekRel);
   }
   if (atom.monthRel) {
@@ -911,27 +1011,41 @@ function resolveDate(atom, ref, notes) {
     while (m > 12) { m -= 12; y += 1; }
     while (m < 1) { m += 12; y -= 1; }
     const d = atom.day ? Math.min(atom.day, lastDayOfMonth(y, m)) : Math.min(ref.d, lastDayOfMonth(y, m));
-    notes.push(atom.day ? '"next month" with a stated day' : '"next month" taken as the same day next month');
+    const back = atom.monthRel < 0;
+    notes.push(atom.day
+      ? (back ? '"last month" with a stated day' : '"next month" with a stated day')
+      : (back ? '"last month" taken as the same day last month' : '"next month" taken as the same day next month'));
     return dateOnly(y, m, d);
   }
   if (atom.yearRel) {
-    notes.push('"next year" taken as the same date next year');
+    notes.push(atom.yearRel < 0
+      ? '"last year" taken as the same date last year'
+      : '"next year" taken as the same date next year');
     return dateOnly(ref.y + atom.yearRel, ref.m, ref.d);
   }
   if (atom.monthAnchor) {
+    const rel = atom.monthAnchorRel || 0;
+    const shift = (k) => {
+      let m = ref.m + k; let y = ref.y;
+      while (m > 12) { m -= 12; y += 1; }
+      while (m < 1) { m += 12; y -= 1; }
+      return { y, m };
+    };
+    const when = rel === 0 ? (atom.monthAnchor === 'اول' ? 1 : 0) : rel;
+    const target = shift(when);
     if (atom.monthAnchor === 'اول') {
-      let m = ref.m + 1; let y = ref.y;
-      if (m > 12) { m = 1; y += 1; }
-      notes.push('"start of month" taken as the 1st of the coming month');
-      return dateOnly(y, m, 1);
+      notes.push(rel < 0 ? '"start of month" taken as the 1st of last month'
+        : '"start of month" taken as the 1st of the coming month');
+      return dateOnly(target.y, target.m, 1);
     }
     if (atom.monthAnchor === 'نص') {
       notes.push('"middle of the month" taken as the 15th');
-      const y = ref.d > 15 ? ref.y : ref.y;
-      return dateOnly(y, ref.m, 15);
+      return dateOnly(target.y, target.m, 15);
     }
-    notes.push('"end of month" taken as the last day of this month');
-    return dateOnly(ref.y, ref.m, lastDayOfMonth(ref.y, ref.m));
+    notes.push(rel > 0 ? '"end of month" taken as the last day of the coming month'
+      : rel < 0 ? '"end of month" taken as the last day of last month'
+        : '"end of month" taken as the last day of this month');
+    return dateOnly(target.y, target.m, lastDayOfMonth(target.y, target.m));
   }
   return null;
 }
@@ -942,7 +1056,9 @@ function applyPeriod(H, M, period, notes) {
     return H;
   }
   if (period === 'noon') {
-    if (H < 12) return H === 12 ? 12 : H + 12;
+    // "١١ الضهر" is 11 in the morning; "١ الضهر" and "٤ الضهر" are the afternoon
+    if (H === 12) return 12;
+    if (H >= 1 && H <= 6) return H + 12;
     return H;
   }
   if (period === 'pm') {
@@ -977,8 +1093,15 @@ const ASSUMPTION_CODES = [
   [/^the weekday is today/, 'date-weekday-today'],
   [/^no year given/, 'date-year-assumed'],
   [/^"next month"/, 'date-next-month'],
+  [/^"last month"/, 'date-last-month'],
   [/^"next week"/, 'date-next-week'],
+  [/^"last week"/, 'date-last-week'],
   [/^"next year"/, 'date-next-year'],
+  [/^"last year"/, 'date-last-year'],
+  [/^"last [A-Z]/, 'date-weekday-last'],
+  [/^before "/, 'period-before'],
+  [/^after "/, 'period-after'],
+  [/^counted from (?!the reference time)/, 'duration-from-date'],
   [/^"end of month"/, 'date-end-of-month'],
   [/^"start of month"/, 'date-start-of-month'],
   [/^"middle of the month"/, 'date-mid-month'],
@@ -1034,6 +1157,18 @@ function resolveClock(H, M, period, date, ctx) {
     }
     assumptions.push('part of day without an hour: assumed ' + pad2(hh) + ':' + pad2(M));
     return { instant, H: hh, M, assumptions };
+  }
+
+  if (H === 0) {
+    // "00:30" is half past midnight, not half past noon
+    const base = date || today;
+    let instant = at(base, 0);
+    if (!date && instant.getTime() <= refInstant.getTime()) {
+      const t = addDays(base.y, base.m, base.d, 1);
+      instant = at(t, 0);
+      assumptions.push('that time already passed today: took tomorrow');
+    }
+    return { instant, H: 0, M, assumptions };
   }
 
   if (period) {
@@ -1162,6 +1297,36 @@ export function parse(text, options = {}) {
       i++;
       continue;
     }
+    // "كل أسبوع يوم التلات": the weekday belongs to the recurrence
+    if (adjacent && a.type === 'recurrence' && a.weekday === undefined && b.type === 'date' && b.weekday !== undefined) {
+      merged.push({ ...a, weekday: b.weekday, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
+    }
+    // "بعد ٣ أيام من بكرة": the date after "من" anchors the count
+    if (b && a.type === 'duration' && a.fromRef && b.type === 'date' && text.slice(a.span[1], b.span[0]).trim() === 'من') {
+      merged.push({ ...a, anchorDate: b, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
+    }
+    // "٧ ونص بالليل": a clock time followed by its part of day
+    if (adjacent && a.type === 'time' && a.H !== null && b.type === 'time' && b.H === null && b.period) {
+      merged.push({ ...a, period: a.period || b.period, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
+    }
+    // "الليلة بعد المغرب": a bare part of day then a clock time is one moment
+    if (adjacent && a.type === 'time' && a.H === null && b.type === 'time' && b.H !== null) {
+      merged.push({ ...b, period: b.period || a.period, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
+    }
+    // "الأسبوع الجاي يوم التلات": the weekday names a day inside that week
+    if (adjacent && a.type === 'date' && a.weekRel && b.type === 'date' && b.weekday !== undefined) {
+      merged.push({ ...b, qualifier: 'الجاي', weekNote: true, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
+    }
     merged.push(a);
   }
 
@@ -1175,6 +1340,7 @@ export function parse(text, options = {}) {
       const date = resolveDate(atom.date, ref, assumptions);
       if (!date) continue;
       const clock = resolveClock(atom.time.H, atom.time.M || 0, atom.time.period, date, { ref, refInstant, timezone });
+      if (atom.time.notes) assumptions.push(...atom.time.notes);
       assumptions.push(...clock.assumptions);
       atom.kindOut = 'datetime';
       matches.push(buildMatch(atom, isoWithOffset(clock.instant, timezone), assumptions, 0.95, text));
@@ -1196,6 +1362,7 @@ export function parse(text, options = {}) {
 
     if (atom.type === 'time') {
       const clock = resolveClock(atom.H, atom.M || 0, atom.period, null, { ref, refInstant, timezone });
+      if (atom.notes) assumptions.push(...atom.notes);
       assumptions.push(...clock.assumptions);
       atom.kindOut = 'datetime';
       matches.push(buildMatch(atom, isoWithOffset(clock.instant, timezone), assumptions, 0.9, text));
@@ -1206,25 +1373,44 @@ export function parse(text, options = {}) {
       const minutes = atom.minutes;
       if (atom.fromRef) {
         const unit = atom.surfaceUnit || '';
+        const anchor = atom.anchorDate ? resolveDate(atom.anchorDate, ref, assumptions) : null;
+        const baseInstant = anchor ? zonedToInstant(anchor.y, anchor.m, anchor.d, ref.H, ref.M, timezone) : refInstant;
         const monthish = ['شهر', 'شهور', 'شهرين', 'months', 'month'].includes(unit);
         const yearish = ['سنه', 'سنين', 'سنتين', 'years', 'year'].includes(unit);
         let instant;
         if (monthish || yearish) {
-          const count = monthish ? Math.round(minutes / 43200) : Math.round(minutes / 525600);
-          let y = ref.y;
-          let m = ref.m;
+          const unitMin = monthish ? 43200 : 525600;
+          const count = Math.floor(minutes / unitMin);
+          const extraDays = Math.round((minutes - count * unitMin) / 1440);
+          let y = anchor ? anchor.y : ref.y;
+          let m = anchor ? anchor.m : ref.m;
+          let d = anchor ? anchor.d : ref.d;
           if (monthish) {
             m += count;
             while (m > 12) { m -= 12; y += 1; }
           } else {
             y += count;
           }
-          const d = Math.min(ref.d, lastDayOfMonth(y, m));
+          d = Math.min(d, lastDayOfMonth(y, m));
+          if (extraDays) {
+            if (yearish && extraDays >= 28) {
+              // half a year is six months, not a day count
+              m += Math.round(extraDays / 30);
+              while (m > 12) { m -= 12; y += 1; }
+              d = Math.min(d, lastDayOfMonth(y, m));
+            } else {
+              const moved = addDays(y, m, d, extraDays);
+              y = moved.y; m = moved.m; d = moved.d;
+            }
+          }
           instant = zonedToInstant(y, m, d, ref.H, ref.M, timezone);
-          assumptions.push('counted as calendar ' + (monthish ? 'months' : 'years') + ' from the reference date');
+          assumptions.push('counted as calendar ' + (monthish ? 'months' : 'years')
+            + (extraDays ? (yearish && extraDays >= 28 ? ' plus ' + Math.round(extraDays / 30) + ' months' : ' plus ' + extraDays + ' days') : '') + ' from the reference date');
         } else {
-          instant = new Date(refInstant.getTime() + minutes * 60000);
-          assumptions.push('counted from the reference time, keeping its time of day');
+          instant = new Date(baseInstant.getTime() + minutes * 60000);
+          assumptions.push(anchor
+            ? 'counted from ' + text.slice(atom.anchorDate.span[0], atom.anchorDate.span[1]) + ', keeping the reference time of day'
+            : 'counted from the reference time, keeping its time of day');
         }
         atom.kindOut = 'datetime';
         matches.push(buildMatch(atom, isoWithOffset(instant, timezone), assumptions, 0.92, text));
