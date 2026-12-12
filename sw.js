@@ -4,11 +4,11 @@
  * cache is the app. Nothing here talks to a server, and nothing is tracked.
  */
 
-const CACHE = 'waqt-v5';
+const CACHE = 'waqt-v6';
 const SHELL = [
   './',
   './index.html',
-  './waqt.mjs',
+  './waqt.mjs?v=0.3.0',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
