@@ -10,7 +10,7 @@
  * MIT.
  */
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -954,7 +954,13 @@ function extractAtoms(tokens) {
       const mergesForward = nextAtom && nextAtom.span[0] - a.span[1] <= 3 && (nextAtom.type === 'time' || nextAtom.type === 'date');
       const prevAtom = atoms[k - 1];
       const mergesBack = prevAtom && a.span[0] - prevAtom.span[1] <= 3 && (prevAtom.type === 'date' || prevAtom.type === 'time');
-      if (nx && nx.type === 'word' && !MODIFIERS.has(nx.text) && !mergesForward && !mergesBack) continue;
+      // Only the "ف العصر المملوكي" shape is an era. A part of day followed by
+      // an ordinary word is still a part of day: "الصبح قبل ما أنزل الشغل".
+      const ownToken = tokens[a.bareAt];
+      const inPhrase = ownToken && /^ف/.test(ownToken.text);
+      const prevToken = tokens[a.bareAt - 1];
+      const afterFa = prevToken && (prevToken.text === 'ف' || prevToken.text === 'في');
+      if ((inPhrase || afterFa) && nx && nx.type === 'word' && !MODIFIERS.has(nx.text) && !mergesForward && !mergesBack) continue;
     }
     kept.push(a);
   }
@@ -1209,6 +1215,7 @@ const ASSUMPTION_CODES = [
   [/^hour \d+ could be morning or evening: took the next one/, 'hour-ambiguous-next'],
   [/^hour \d+ could be morning or evening: assumed morning/, 'hour-ambiguous-morning'],
   [/^hour \d+ could be morning or evening: a meeting reads as evening/, 'hour-ambiguous-evening'],
+  [/^hour \d+ could be morning or evening: a work or morning word/, 'hour-ambiguous-morning-word'],
   [/^before you sleep/, 'soft-before-sleep'],
   [/^after you wake/, 'soft-after-wake'],
   [/^early morning/, 'soft-early-morning'],
@@ -1275,6 +1282,7 @@ function buildMatch(atom, resolved, assumptions, confidence, text) {
  */
 function resolveClock(H, M, period, date, ctx) {
   const { ref, refInstant, timezone, relative } = ctx;
+  const morning = !!(ctx && ctx.morning);
   const assumptions = [];
   const isRefDate = (d) => d && d.y === ref.y && d.m === ref.m && d.d === ref.d;
   const at = (d, hh) => zonedToInstant(d.y, d.m, d.d, hh, M, timezone);
@@ -1368,10 +1376,31 @@ function resolveClock(H, M, period, date, ctx) {
     const hh = evening && pm <= 23 ? pm : am;
     if (evening) {
       assumptions.push('hour ' + H + ' could be morning or evening: a meeting reads as evening, took ' + pad2(hh) + ':' + pad2(M));
+    } else if (morning) {
+      assumptions.push('hour ' + H + ' could be morning or evening: a work or morning word reads as morning, took ' + pad2(am) + ':' + pad2(M));
     } else {
       assumptions.push('hour ' + H + ' could be morning or evening: assumed morning (' + pad2(am) + ':' + pad2(M) + '). Say "' + H + ' بالليل" for evening.');
     }
     return { instant: at(date, hh), H: hh, M, assumptions };
+  }
+
+  if (morning && !date) {
+    const instant = at(today, am);
+    if (instant.getTime() > refInstant.getTime()) {
+      assumptions.push('hour ' + H + ' could be morning or evening: a work or morning word reads as morning, took ' + pad2(am) + ':' + pad2(M));
+      return { instant, H: am, M, assumptions };
+    }
+    const next = addDays(today.y, today.m, today.d, 1);
+    assumptions.push('hour ' + H + ' could be morning or evening: a work or morning word reads as morning; that hour has gone today, took tomorrow ' + pad2(am) + ':' + pad2(M));
+    return { instant: at(next, am), H: am, M, assumptions };
+  }
+
+  // "الشغل بيبدأ يوم السبت الساعة ٨" said on a Saturday afternoon: the morning
+  // reading has gone, and a weekday name means the next one, not this evening.
+  if (morning && date && isRefDate(date) && ctx && ctx.fromWeekday) {
+    const next = addDays(date.y, date.m, date.d, 7);
+    assumptions.push('hour ' + H + ' could be morning or evening: a work or morning word reads as morning; that hour has gone today, took next ' + WEEKDAY_NAMES_EN[weekdayOf(next.y, next.m, next.d)] + ' ' + pad2(am) + ':' + pad2(M));
+    return { instant: at(next, am), H: am, M, assumptions };
   }
 
   const base = date || today;
@@ -1530,7 +1559,8 @@ export function parse(text, options = {}) {
     if (atom.type === 'datetime') {
       const date = resolveDate(atom.date, ref, assumptions);
       if (!date) continue;
-      const clock = resolveClock(atom.time.H, atom.time.M || 0, atom.time.period, date, { ref, refInstant, timezone, evening: eveningNear(norm.text, atom.time.span[0]), relative: atom.time.relative });
+      const fromWeekday = !!(atom.date && atom.date.weekday !== undefined);
+      const clock = resolveClock(atom.time.H, atom.time.M || 0, atom.time.period, date, { ref, refInstant, timezone, fromWeekday, evening: eveningNear(norm.text, atom.time.span[0]), morning: morningNear(norm.text, atom.time.span[0]), relative: atom.time.relative });
       if (!clock) continue;
       if (atom.time.notes) assumptions.push(...atom.time.notes);
       assumptions.push(...clock.assumptions);
@@ -1553,7 +1583,7 @@ export function parse(text, options = {}) {
     }
 
     if (atom.type === 'time') {
-      const clock = resolveClock(atom.H, atom.M || 0, atom.period, null, { ref, refInstant, timezone, evening: eveningNear(norm.text, atom.span[0]), relative: atom.relative });
+      const clock = resolveClock(atom.H, atom.M || 0, atom.period, null, { ref, refInstant, timezone, evening: eveningNear(norm.text, atom.span[0]), morning: morningNear(norm.text, atom.span[0]), relative: atom.relative });
       if (!clock) continue;
       if (atom.notes) assumptions.push(...atom.notes);
       assumptions.push(...clock.assumptions);
@@ -1626,7 +1656,7 @@ export function parse(text, options = {}) {
           const delta = (atom.weekday - weekdayOf(ref.y, ref.m, ref.d) + 7) % 7;
           baseDate = addDays(ref.y, ref.m, ref.d, delta);
         }
-        const clock = resolveClock(t.H, t.M || 0, t.period, baseDate, { ref, refInstant, timezone, evening: eveningNear(norm.text, t.span[0]) });
+        const clock = resolveClock(t.H, t.M || 0, t.period, baseDate, { ref, refInstant, timezone, evening: eveningNear(norm.text, t.span[0]), morning: morningNear(norm.text, t.span[0]) });
         assumptions.push(...clock.assumptions);
         resolved.time = pad2(clock.H) + ':' + pad2(clock.M);
         resolved.first = isoWithOffset(clock.instant, timezone).iso;
@@ -1705,13 +1735,20 @@ export function parseOne(text, options) {
   return out.matches.length ? out.matches[0] : null;
 }
 
-const EVENING_VERB = /(قابلني|نتقابل|اتقابل|هقابل|ميعاد|موعد|اجتماع|مكالمه|كلمني|اشوفك|هشوفك|مقابله)/;
+const EVENING_VERB = /(قابلني|نتقابل|اتقابل|هقابل|ميعاد|موعد|اجتماع|مكالمه|كلمني|اشوفك|هشوفك|مقابله|بعد الشغل|بعد الدوام|بعد المحاضرات)/;
+
+// A work or morning word means the morning reading of a bare hour.
+const MORNING_WORD = /(الصبح|الصباح|بدري|الشغل|الدوام|المدرسه|الجامعه|الفجر|الامتحان|قبل الشغل)/;
 
 // The verb that governs a clock time is the one in its own clause, so only the
 // text just before the time is consulted. "الاجتماع ... الساعة ١٠ الصبح، وكمان
 // فكرني بعد بكرة الساعة ٦" must not read the second time as an evening meeting.
 function eveningNear(normalized, at) {
-  return EVENING_VERB.test(normalized.slice(Math.max(0, at - 30), at));
+  return EVENING_VERB.test(normalized.slice(Math.max(0, at - 45), at));
+}
+
+function morningNear(normalized, at) {
+  return MORNING_WORD.test(normalized.slice(Math.max(0, at - 45), at));
 }
 
 function softPhrase(normalized) {
