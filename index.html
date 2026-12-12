@@ -126,6 +126,8 @@
   .rem.due { border-color: var(--danger); background: var(--danger-soft); }
   .rem.due .cd { color: var(--danger); }
   .rem .ico { border: 1px solid var(--line); background: var(--card); border-radius: 10px; min-height: 40px; min-width: 40px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .rem .ico.cal { gap: 6px; padding: 0 10px; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .rem .ico.cal .lbl { line-height: 1; }
   .rem .ico svg { width: 18px; height: 18px; }
   .rem .ico.del { color: var(--danger); }
 
@@ -261,7 +263,7 @@ const T = {
     reminder: 'فكرني', saved: 'اتسجّل',
     copy: 'انسخ', copied: 'اتنسخ',
     footNote: 'وقت مش بيسجّل حاجة على سيرفر، ومفيش حساب.',
-    remNote: 'التنبيه بييجي والتطبيق مفتوح. اللي يضمن إنه يوصلك والتطبيق مقفول هو التقويم.',
+    remNote: 'التذكير بيوصلك عن طريق التقويم: دوس «التقويم» في التذكير، والتقويم هيفضل شغال حتى لو التطبيق مقفول. التنبيه جوه التطبيق بييجي بس والتطبيق مفتوح.',
     mosqueSame: 'زي الحساب', mosqueAsk: 'جامعي بيقول', mosqueSaved: 'المواقيت مظبوطة على جامعك',
     mosqueHint: 'لو جامعك بيأذن قبل أو بعد الحساب بدقايق، ظبّطها هنا مرة واحدة، ووقت هيوريك وقت جامعك.',
     mosqueZero: 'زي الحساب', mosquePlus: 'دقيقة زيادة', mosqueMinus: 'دقيقة أقل',
@@ -287,7 +289,7 @@ const T = {
     reminder: 'Remind me', saved: 'Saved',
     copy: 'Copy', copied: 'Copied',
     footNote: 'Nothing is stored on a server, and there is no account.',
-    remNote: 'The alert arrives while the app is open. The calendar is what reaches you when it is closed.',
+    remNote: 'The reminder reaches you through the calendar: tap «Calendar» on it and it fires with the app closed. The in-app alert only arrives while the app is open.',
     mosqueSame: 'Same as calculation', mosqueAsk: 'My mosque says', mosqueSaved: 'Times follow your mosque',
     mosqueHint: 'If your mosque gives the adhan a few minutes before or after the calculation, set it once here and Waqt shows your mosque’s time.',
     mosqueZero: 'Same as calculation', mosquePlus: 'minute later', mosqueMinus: 'minute earlier',
@@ -747,9 +749,11 @@ function card(m, i) {
     : '<div class="assume ok">' + t().certain + '</div>';
   const acts = [];
   if (r.epochMs) {
+    // the calendar is the path that reaches a person when the app is closed,
+    // so it is the one that looks like the way in
+    acts.push('<button class="btn solid" data-ics="' + i + '" type="button">' + t().cal + '</button>');
     acts.push('<button class="btn" data-remind="' + i + '" type="button">' + t().reminder + '</button>');
     if (IS_ANDROID) acts.push('<a class="btn" data-alarm="' + i + '" href="' + esc(alarmUrlFor(r.epochMs)) + '">' + t().alarm + '</a>');
-    acts.push('<button class="btn" data-ics="' + i + '" type="button">' + t().cal + '</button>');
   }
   if (iso) acts.push('<button class="btn" data-copy="' + esc(iso) + '" type="button">' + t().copy + '</button>');
   return '<div class="card">'
@@ -834,10 +838,11 @@ function renderReminders() {
       row.innerHTML = '<div class="txt"><div class="q"></div><div class="when"></div><div class="cd"></div></div>'
         + '<div class="act" style="display:flex;gap:6px">'
         + (IS_ANDROID ? '<a class="ico" href="' + esc(alarmUrlFor(r.ms)) + '">' + ICON_ALARM + '</a>' : '')
-        + '<button class="ico cal" type="button">' + ICON_CAL + '</button>'
+        + '<button class="ico cal" type="button">' + ICON_CAL + '<span class="lbl"></span></button>'
         + '<button class="ico del" type="button">' + ICON_TRASH + '</button></div>';
       row.querySelector('.q').textContent = r.phrase;
       row.querySelector('.when').textContent = r.date ? dayText(r.date) + ' · ' + clock12(r.ms, r.tz || city.tz) : clock12(r.ms, r.tz || city.tz);
+      row.querySelector('.cal .lbl').textContent = t().cal;
       row.querySelector('.cal').addEventListener('click', () => {
         download(buildIcs(r.phrase || t().reminder, r.ms, [r.iso, 'waqt ' + VERSION]), 'waqt-reminder.ics');
       });
