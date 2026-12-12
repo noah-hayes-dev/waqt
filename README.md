@@ -135,7 +135,7 @@ Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in Decembe
 node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 ```
 
-67 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
+71 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
 
 `index.html` carries the same engine as `waqt.mjs`, so a change to the engine has to be copied into the page as well; the page code that follows the engine in that file is the demo itself.
 
@@ -144,6 +144,12 @@ node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 MIT.
 
 ## Changes
+
+### 0.1.3
+
+- `تلات ارباع ساعة` and `بعد تلات ارباع الساعة` now mean forty-five minutes; the unit may carry the article.
+- `بعد ساعتين إلا تلت` takes the third off instead of ignoring it.
+- `كل اسبوع يوم الخميس الساعة ٨ بالليل` came back as a recurrence with no time plus a stray datetime. One answer now.
 
 ### 0.1.2
 
