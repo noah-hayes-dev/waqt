@@ -75,6 +75,8 @@
   .note ul { margin: 0; padding: 0; list-style: none; }
   .note li + li { margin-top: 4px; }
   .copy { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 22px; border-radius: 14px; border: 2px solid var(--accent); background: #fff; color: var(--accent); font-size: 19px; font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .copy.ics { border-color: var(--ink); color: var(--ink); }
   .copy svg { width: 24px; height: 24px; }
   .none { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 20px; margin-top: 16px; text-align: center; color: var(--muted); font-size: 21px; }
   .none svg { width: 46px; height: 46px; color: var(--muted); display: block; margin: 0 auto 8px; }
@@ -147,7 +149,7 @@
   </footer>
 </div>
 
-<div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
+<div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
 <script type="module">
 /**
  * waqt - Arabic (dialect-first) date, time and number resolver for tool calls.
@@ -161,7 +163,7 @@
  * MIT.
  */
 
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -1778,7 +1780,7 @@ function dateParts(ymd) {
   return { y, mo, d, wd };
 }
 
-function bigBlock(m) {
+function bigBlock(m, idx) {
   const r = m.resolved || {};
   const said = `<p class="said">«<bdi>${esc(m.surface)}</bdi>»</p>`;
   let time = '', day = '', iso = '', extra = '';
@@ -1836,13 +1838,140 @@ function bigBlock(m) {
   const copy = copyVal
     ? `<button class="copy" type="button" data-copy="${esc(copyVal)}">${ICON_COPY}<span>انسخ</span></button>`
     : '';
+  const canCalendar = (m.kind === 'datetime' && r.epochMs) || (m.kind === 'date' && r.date);
+  const cal = canCalendar
+    ? `<button class="copy ics" type="button" data-ics="${idx}">${ICON_CAL}<span>ضيفه للتقويم</span></button>`
+    : '';
+  const actions = (copy || cal) ? `<div class="actions">${copy}${cal}</div>` : '';
 
-  return `<div class="big">${said}${time}${day}${extra}${iso ? `<div class="iso">${esc(iso)}</div>` : ''}${notes}${copy}</div>`;
+  return `<div class="big">${said}${time}${day}${extra}${iso ? `<div class="iso">${esc(iso)}</div>` : ''}${notes}${actions}</div>`;
 }
+
+// An .ics file the phone's own calendar opens. Built here, on the device:
+// no server, no account, nothing uploaded. The assumption that decided the
+// time goes into the event note, so the reason survives in the calendar.
+function icsEscape(text) {
+  return String(text == null ? '' : text)
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+// RFC 5545 wants lines of at most 75 octets, and Arabic is two bytes a letter
+function icsFold(line) {
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 73) return line;
+  const parts = [];
+  let cur = '';
+  let size = 0;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    const limit = parts.length === 0 ? 73 : 72;
+    if (size + b > limit) { parts.push(cur); cur = ''; size = 0; }
+    cur += ch; size += b;
+  }
+  if (cur) parts.push(cur);
+  return parts.join('\r\n ');
+}
+
+function icsStamp(ms) {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return '' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + 'T'
+    + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z';
+}
+
+function icsDay(ymd) { return String(ymd).replace(/-/g, ''); }
+
+function arabicClock(iso) {
+  const hm = /T(\d{2}):(\d{2})/.exec(iso || '');
+  if (!hm) return '';
+  const H = +hm[1];
+  const h12 = H % 12 === 0 ? 12 : H % 12;
+  return ar(h12) + ':' + ar(hm[2]) + (H < 12 ? ' ص' : ' م');
+}
+
+function arabicDay(ymd) {
+  const dp = dateParts(ymd);
+  if (!dp) return '';
+  return WD[dp.wd] + ' ' + ar(dp.d) + ' ' + MO[dp.mo - 1] + ' ' + ar(dp.y);
+}
+
+function buildIcs(match, options) {
+  const opts = options || {};
+  const r = match.resolved || {};
+  const tz = opts.timezone || 'Africa/Cairo';
+  const now = opts.now ? new Date(opts.now) : new Date();
+  const said = match.surface || '';
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//waqt//waqt ' + VERSION + '//AR',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    'UID:waqt-' + (r.epochMs || now.getTime()) + '-' + Math.random().toString(36).slice(2, 8) + '@waqt',
+    'DTSTAMP:' + icsStamp(now.getTime()),
+  ];
+
+  let title = said;
+  let when = '';
+  let alarm = false;
+
+  if (match.kind === 'datetime' && r.epochMs) {
+    const start = r.epochMs;
+    const end = start + 60 * 60000;
+    lines.push('DTSTART:' + icsStamp(start));
+    lines.push('DTEND:' + icsStamp(end));
+    when = arabicDay(r.date) + '، ' + arabicClock(r.local || r.iso);
+    alarm = true;
+  } else if (match.kind === 'date' && r.date) {
+    const dp = dateParts(r.date);
+    const next = new Date(Date.UTC(dp.y, dp.mo - 1, dp.d + 1));
+    const p = (n) => String(n).padStart(2, '0');
+    lines.push('DTSTART;VALUE=DATE:' + icsDay(r.date));
+    lines.push('DTEND;VALUE=DATE:' + next.getUTCFullYear() + p(next.getUTCMonth() + 1) + p(next.getUTCDate()));
+    when = arabicDay(r.date) + ' (اليوم كله)';
+  } else {
+    return null;
+  }
+
+  if (!title) title = 'تذكير';
+  lines.push('SUMMARY:' + icsEscape(title));
+
+  const notes = [];
+  notes.push('الوقت: ' + when);
+  if (r.iso) notes.push('ISO: ' + r.iso);
+  const assumed = (match.assumptions || []).map((a, k) => {
+    const code = (match.assumptionCodes || [])[k];
+    return CODE_AR[code] || a;
+  });
+  if (assumed.length) notes.push('افتراضات: ' + assumed.join(' · '));
+  notes.push('من وقت: ' + said + ' (وقت — waqt، ' + tz + ')');
+  lines.push('DESCRIPTION:' + icsEscape(notes.join('\n')));
+  lines.push('TRANSP:OPAQUE');
+
+  if (alarm) {
+    lines.push('BEGIN:VALARM');
+    lines.push('TRIGGER:-PT15M');
+    lines.push('ACTION:DISPLAY');
+    lines.push('DESCRIPTION:' + icsEscape(title));
+    lines.push('END:VALARM');
+  }
+
+  lines.push('END:VEVENT', 'END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n') + '\r\n';
+}
+
+window.waqtIcs = buildIcs;
 
 const ICON_WARN = document.getElementById('i-warn').innerHTML;
 const ICON_OK = document.getElementById('i-ok').innerHTML;
 const ICON_COPY = document.getElementById('i-copy').innerHTML;
+const ICON_CAL = document.getElementById('i-cal').innerHTML;
+
+let lastMatches = [];
 
 function run() {
   const text = input.value.trim();
@@ -1863,11 +1992,35 @@ function run() {
     return;
   }
 
+  lastMatches = out.matches;
   results.innerHTML = out.matches.map(bigBlock).join('');
   jsonOut.textContent = JSON.stringify(out, null, 2);
 }
 
 results.addEventListener('click', async (e) => {
+  const cal = e.target.closest('[data-ics]');
+  if (cal) {
+    const m = lastMatches[+cal.getAttribute('data-ics')];
+    if (!m) return;
+    const ics = buildIcs(m, { timezone: tzSel.value, now: referenceNow() });
+    if (!ics) return;
+    const stamp = (m.resolved && (m.resolved.date || '')) || '';
+    const name = 'waqt-' + (stamp || 'reminder') + '.ics';
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    const span = cal.querySelector('span');
+    const old = span.textContent;
+    span.textContent = 'اتنزّل';
+    setTimeout(() => { span.textContent = old; }, 1600);
+    return;
+  }
   const b = e.target.closest('.copy');
   if (!b) return;
   const v = b.getAttribute('data-copy');
