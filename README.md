@@ -115,7 +115,7 @@ A timestamp that looks right and is wrong is worse than no timestamp. So:
 | Weeks, months, years | الأسبوع اللي جاي · الشهر الجاي · الشهر اللي فات · السنة الجاية · أول الشهر · نص الشهر · آخر الشهر · للشهر اللي جاي · الأسبوع الجاي يوم التلات · يوم ٣٠ الشهر الجاي |
 | Dates | ٢٥/١٢ · ٢٥-١٢-٢٠٢٦ · ٢٥ ديسمبر · ٥ يناير الساعة ٩ · يوم ٢٨ · يوم ٩ ديسمبر الساعة ١١ |
 | Clock | الساعة ٧ · ٧:٣٠ · ٧ ونص · ٧ وربع · ٧ إلا ربع · ١٠ إلا تلت · الساعة تسعة |
-| Parts of day | الصبح · الضهر · الظهر · العصر · المغرب · بالليل · نص الليل · الفجر · الليلة · بعد المغرب · قبل المغرب |
+| Parts of day | الصبح · الضهر · الظهر · العصر · المغرب · العشاء · بالليل · نص الليل · الفجر · الليلة · بعد المغرب · قبل المغرب (الفجر والضهر والعصر والمغرب والعشاء بتتحسب من الشمس، مش ساعة ثابتة) |
 | Durations | بعد ساعتين · بعد ٣ أيام · تلت أيام · كمان تلات أيام · بعد ساعتين ونص · بعد ساعه إلا ربع · خلال نص ساعة · بعد شهر ونص · يومين · ٣٠ دقيقة |
 | Recurrence | كل يوم الساعة ٩ الصبح · كل أسبوع · كل تلات · كل شهر |
 | Numbers and money | مية وعشرين · ألفين · تلاته الاف · ٥٠٠ جنيه · ٢٠ دولار |
@@ -132,7 +132,7 @@ Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in Decembe
 - **No English month names.** `May` and `March` are ordinary English words, and guessing wrong there is exactly the mistake this library avoids.
 - **No chains.** "بعد ٣ أيام من يوم التلات" resolves the first part only.
 - **No ranges.** "من بكرة لحد الجمعة" comes back as two dates, not one span.
-- **No calendar arithmetic beyond the clock.** No working days, no holidays, no prayer times.
+- **No calendar arithmetic beyond the clock.** No working days, no holidays. Prayer-relative phrases are the exception: `الفجر`, `الضهر`, `العصر`, `المغرب` and `العشاء` are computed from the sun for a representative city per timezone (Alexandria for Cairo, and so on), using -19.5 degrees for dawn and -17.5 for the night prayer. A timezone with no city in `PLACES` refuses them instead of guessing.
 - **Egyptian and Gulf phrasing first.** Levantine and Moroccan forms are only partly covered.
 
 ## Tests
@@ -150,6 +150,12 @@ node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 MIT.
 
 ## Changes
+
+### 0.1.5
+
+- `بعد المغرب` was a flat 18:00. Prayer-relative phrases are now computed from the sun for a real place and move with the year: in Alexandria sunset is 16:59 on 12 December and 20:07 on 12 July. Fajr, asr and isha are computed too, with the angles named in the note; a timezone with no known city refuses the phrase rather than guessing.
+- The page's assumption notes are Arabic all the way down: the three notes that still fell back to English now have labels, and there is no English fallback left.
+- When an hour could be morning or evening, the note is now the first thing on the card, and it offers the other reading as one tap that updates the time and the calendar file.
 
 ### 0.1.4
 
