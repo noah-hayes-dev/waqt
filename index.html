@@ -2,8 +2,18 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>وقت - waqt</title>
+<meta name="description" content="اكتب الجملة زي ما بتقولها، ووقت يحوّلها لوقت بالظبط، ويقولك الفرض اللي افترضه، ويفكّرك في المعاد. بيشتغل من غير إنترنت.">
+<meta name="theme-color" content="#0b6b58">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="وقت">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
   :root {
     --ink: #101418;
@@ -96,6 +106,76 @@
   footer { color: var(--muted); font-size: 16px; margin-top: 30px; border-top: 1px solid var(--line); padding-top: 16px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-inline-end: 8px; }
   bdi { unicode-bidi: isolate; }
+
+  /* ---------- app chrome ---------- */
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  .wrap {
+    padding-top: max(26px, env(safe-area-inset-top));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -4px 0 16px; }
+  .nowpill {
+    display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px; font-size: 17px;
+  }
+  .nowpill svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+  .nowpill b { font-variant-numeric: tabular-nums; }
+  .nowpill .where { color: var(--muted); font-size: 15px; }
+  .install {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px;
+    border-radius: 999px; background: var(--accent); border: 2px solid var(--accent);
+    color: #fff; font-size: 17px; font-weight: 600;
+  }
+  .install svg { width: 20px; height: 20px; }
+  .net {
+    display: inline-flex; align-items: center; gap: 6px; background: var(--warn-soft); color: var(--warn);
+    border: 1px solid #e8d5ab; border-radius: 999px; padding: 8px 14px; font-size: 16px;
+  }
+  .net svg { width: 18px; height: 18px; }
+  .hint {
+    background: var(--accent-soft); border: 1px solid #bfe3d9; border-radius: 14px;
+    padding: 12px 14px; font-size: 16px; color: #0b4d40; margin: 0 0 16px;
+  }
+  h2.sec { font-size: 21px; margin: 30px 0 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  h2.sec svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
+  h2.sec .sub { font-size: 15px; font-weight: 400; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 16px; margin: 8px 0 0; line-height: 1.55; }
+  .rem { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px; margin-bottom: 10px; }
+  .rem .txt { flex: 1; min-width: 0; cursor: pointer; }
+  .rem .q { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+  .rem .when { color: var(--muted); font-size: 16px; margin-top: 2px; }
+  .rem .cd { font-size: 18px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .rem.due { border: 2px solid #b3261e; background: #fff5f4; }
+  .rem.due .cd { color: #b3261e; }
+  .rem.past { background: #f6f7f9; }
+  .rem.past .cd { color: var(--muted); }
+  .rem .act { flex: none; display: flex; flex-direction: column; gap: 8px; }
+  .rem .ico {
+    min-height: 46px; min-width: 46px; border-radius: 12px; border: 1px solid var(--line);
+    background: #fff; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .rem .ico svg { width: 20px; height: 20px; }
+  .rem .ico.cal { color: var(--ink); }
+  .rem .ico.del { color: #b3261e; }
+  .sun { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .sunrow {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+    border: 0; background: none; padding: 14px 16px; font: inherit; color: inherit; text-align: right; min-height: 58px;
+  }
+  .sunrow + .sunrow { border-top: 1px solid var(--line); }
+  .sunrow .nm { font-size: 19px; }
+  .sunrow .tm { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sunrow.next { background: var(--accent-soft); }
+  .sunrow.next .nm, .sunrow.next .tm { color: var(--accent); font-weight: 700; }
+  .hist { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hist .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button.remind {
+    margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 22px;
+    border-radius: 14px; border: 2px solid var(--accent); background: var(--accent); color: #fff;
+    font-size: 19px; font-weight: 600;
+  }
+  button.remind svg { width: 24px; height: 24px; }
 </style>
 </head>
 <body>
@@ -104,6 +184,13 @@
     <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>وقت</span></div>
     <p class="tag">اكتب الجملة زي ما بتقولها. إحنا نحوّلها لوقت بالظبط، وبنجهّزلك تذكير تحطه في تقويمك.</p>
   </header>
+
+  <div class="bar">
+    <span class="nowpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>دلوقتي</span><b id="clock">—</b><span class="where" id="clockWhere"></span></span>
+    <button id="install" class="install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 11l4 4 4-4M5 19h14"/></svg><span>ثبّته على جهازك</span></button>
+    <span id="net" class="net" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M8.5 8.9A11 11 0 0 0 3 11.4M15.5 8.9a11 11 0 0 1 3 1.5M6.8 13.2a8 8 0 0 1 2.6-1.3M17.2 13.2a8 8 0 0 0-2.2-1.1M9.8 16.4a4 4 0 0 1 3.6-.5"/></svg><span>بدون إنترنت، شغال</span></span>
+  </div>
+  <div id="iosHint" class="hint" hidden>ثبّت وقت على الشاشة الرئيسية: دوس على زر المشاركة في سفاري، وبعدها «إضافة إلى الشاشة الرئيسية». بعد كده بيفتح من غير إنترنت زي أي تطبيق.</div>
 
   <div class="card">
     <label class="sr" for="input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">اكتب الجملة</label>
@@ -116,6 +203,23 @@
   </div>
 
   <div id="results"></div>
+
+  <section id="remSec" hidden>
+    <h2 class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg>التذكيرات</h2>
+    <div id="remList"></div>
+    <p class="empty" id="remNote"></p>
+  </section>
+
+  <section id="sunSec" hidden>
+    <h2 class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>مواقيت الشمس النهاردة <span class="sub" id="sunWhere"></span></h2>
+    <div class="sun" id="sunList"></div>
+    <p class="empty">محسوبة من الشمس للمدينة المكتوبة، بنفس زوايا المحرك. دوس على أي وقت يتحسب فوق.</p>
+  </section>
+
+  <section id="histSec" hidden>
+    <h2 class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>آخر اللي كتبته</h2>
+    <div class="hist" id="histList"></div>
+  </section>
 
   <details>
     <summary>إعدادات ومعلومات للمطوّرين</summary>
@@ -149,12 +253,12 @@
     <p><span class="dot"></span>الكتابة بتتحلل على جهازك: مفيش إنترنت، مفيش رفع، مفيش مفتاح API. زرار «اتكلم» بيستخدم خدمة التعرّف على الصوت بتاعة المتصفح نفسه، وفي كروم الصوت بيتبعت لسيرفر جوجل. المحرك مابيشوفش غير النص اللي بيرجع.</p>
     <p>لو الجملة تحتمل أكتر من معنى، بنقولك الفرض اللي افترضناه بدل ما نخمّن ونسكت.</p>
     <p>المحرك ملف واحد بصفر مكتبات، وبيشتغل كمان من التيرمنال.</p>
-    <p>مش منبه بنفسه: إحنا بنطلع الوقت وبنكتب ملف تقويم، والتذكير الفعلي بيتحكم فيه تقويمك انت. وبيفهم المصري (ومعه شوية خليجي)؛ الفصحى واللهجات التانية لسه مش مغطّية.</p>
+    <p>التنبيه بييجي والتطبيق مفتوح. لو قفلت التطبيق، «ضيفه للتقويم» هو اللي يضمن إنه يوصلك، لأن التقويم بيشتغل والتطبيق مقفول. وبيفهم المصري (ومعه شوية خليجي)؛ الفصحى واللهجات التانية لسه مش مغطّية.</p>
     <p>لقيت جملة اتفهمت غلط؟ <a href="https://github.com/noah-hayes-dev/waqt/issues/new">افتح issue على GitHub</a> وقولنا الجملة والوقت الصح.</p>
   </footer>
 </div>
 
-<div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l3 3M17 7l-3 3"/></svg></span><span id="i-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
+<div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l3 3M17 7l-3 3"/></svg></span><span id="i-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span id="i-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></span><span id="i-trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></span></div>
 <script type="module">
 /**
  * waqt - Arabic (dialect-first) date, time and number resolver for tool calls.
@@ -168,7 +272,7 @@
  * MIT.
  */
 
-const VERSION = '0.1.5';
+const VERSION = '0.2.0';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -1966,7 +2070,10 @@ function bigBlock(m, idx) {
   const cal = canCalendar
     ? `<button class="copy ics" type="button" data-ics="${idx}">${ICON_CAL}<span>ضيفه للتقويم</span></button>`
     : '';
-  const actions = (copy || cal || altBtn) ? `<div class="actions">${altBtn}${cal}${copy}</div>` : '';
+  const remind = (m.kind === 'datetime' && r.epochMs)
+    ? `<button class="remind" type="button" data-remind="${idx}">${ICON_BELL}<span>فكرني</span></button>`
+    : '';
+  const actions = (copy || cal || altBtn || remind) ? `<div class="actions">${remind}${altBtn}${cal}${copy}</div>` : '';
 
   const body = ambiguousHour
     ? `${notes}${time}${day}${extra}${iso ? `<div class="iso">${esc(iso)}</div>` : ''}${actions}`
@@ -2104,6 +2211,8 @@ const ICON_OK = document.getElementById('i-ok').innerHTML;
 const ICON_COPY = document.getElementById('i-copy').innerHTML;
 const ICON_CAL = document.getElementById('i-cal').innerHTML;
 const ICON_SWAP = document.getElementById('i-swap').innerHTML;
+const ICON_BELL = document.getElementById('i-bell').innerHTML;
+const ICON_TRASH = document.getElementById('i-trash').innerHTML;
 
 let lastMatches = [];
 
@@ -2131,6 +2240,7 @@ function run() {
   }
 
   lastMatches = out.matches;
+  if (typeof noteHistory === 'function') noteHistory(text);
   results.innerHTML = out.matches.map(bigBlock).join('');
   jsonOut.textContent = JSON.stringify(out, null, 2);
 }
@@ -2209,8 +2319,429 @@ if (SR) {
 input.addEventListener('input', run);
 tzSel.addEventListener('change', run);
 nowSel.addEventListener('change', run);
-input.value = EXAMPLES[0];
-run();
+/* the app layer below restores the last sentence, then runs */
+/* ==================================================================== *
+ * App layer: install, memory, reminders, sun times, share-in.
+ * The engine above is untouched and stays identical to waqt.mjs.
+ * Nothing here talks to a server: no key, no analytics, no upload.
+ * ==================================================================== */
+
+const LS_KEY = 'waqt.v1';
+const REM_NOTE = 'التنبيه بييجي والتطبيق مفتوح، ولو قفلته بيستناك أول ما تفتحه تاني ويقولك إنه فات. اللي يضمن إنه يوصلك والتطبيق مقفول هو زرار التقويم: التقويم بيشتغل من غير ما التطبيق يفتح.';
+
+const clockEl = document.getElementById('clock');
+const clockWhereEl = document.getElementById('clockWhere');
+const installBtn = document.getElementById('install');
+const netEl = document.getElementById('net');
+const iosHint = document.getElementById('iosHint');
+const remSec = document.getElementById('remSec');
+const remList = document.getElementById('remList');
+const remNote = document.getElementById('remNote');
+const sunSec = document.getElementById('sunSec');
+const sunList = document.getElementById('sunList');
+const sunWhere = document.getElementById('sunWhere');
+const histSec = document.getElementById('histSec');
+const histList = document.getElementById('histList');
+
+function readState() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function writeState(patch) {
+  const next = Object.assign(readState(), patch);
+  try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch (_) {}
+  return next;
+}
+
+/* ---------------- the clock in the header ---------------- */
+
+function cityLabel(tz) {
+  const opt = tzSel.options[tzSel.selectedIndex];
+  const parts = ((opt && opt.textContent) || '').split(' - ');
+  return parts[1] ? parts[1].trim() : '';
+}
+
+function tickClock() {
+  const t = isoWithOffset(new Date(), tzSel.value);
+  const hm = /T(\d{2}):(\d{2})/.exec(t.local || '');
+  if (hm) {
+    const H = +hm[1];
+    const h12 = H % 12 === 0 ? 12 : H % 12;
+    clockEl.textContent = ar(h12) + ':' + ar(hm[2]) + (H < 12 ? ' ص' : ' م');
+  }
+  const city = cityLabel(tzSel.value);
+  clockWhereEl.textContent = city ? '· ' + city : '';
+}
+
+/* ---------------- what he typed, kept ---------------- */
+
+let historyTimer = 0;
+
+function noteHistory(text) {
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(() => {
+    if (!text || text.length < 3) return;
+    const list = (readState().history || []).filter((x) => x !== text);
+    list.unshift(text);
+    writeState({ history: list.slice(0, 8) });
+    renderHistory();
+  }, 1200);
+}
+
+function renderHistory() {
+  const list = readState().history || [];
+  histSec.hidden = list.length === 0;
+  histList.innerHTML = '';
+  for (const text of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = text;
+    b.addEventListener('click', () => {
+      input.value = text;
+      writeState({ input: text });
+      run();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    histList.appendChild(b);
+  }
+}
+
+/* ---------------- reminders ---------------- */
+
+function reminders() { return readState().reminders || []; }
+
+function setReminders(list) {
+  writeState({ reminders: list });
+  renderReminders();
+}
+
+function humanGap(ms) {
+  const mins = Math.round(ms / 60000);
+  if (mins < 1) return 'أقل من دقيقة';
+  const d = Math.floor(mins / 1440);
+  const h = Math.floor((mins % 1440) / 60);
+  const m2 = mins % 60;
+  if (d) return ar(d) + ' يوم' + (h ? ' و' + ar(h) + ' ساعة' : '');
+  if (h) return ar(h) + ' ساعة' + (m2 ? ' و' + ar(m2) + ' دقيقة' : '');
+  return ar(m2) + ' دقيقة';
+}
+
+function addReminder(match) {
+  const r = match.resolved || {};
+  if (!r.epochMs) return false;
+  const list = reminders();
+  if (list.some((x) => x.ms === r.epochMs)) return false;
+  list.push({
+    id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    phrase: (input.value.trim() || match.surface || 'تذكير'),
+    ms: r.epochMs,
+    iso: r.iso || '',
+    date: r.date || '',
+    tz: tzSel.value,
+    made: Date.now(),
+    fired: false,
+  });
+  list.sort((a, b) => a.ms - b.ms);
+  setReminders(list);
+  askNotifications();
+  return true;
+}
+
+function reminderMatch(r) {
+  return {
+    kind: 'datetime',
+    resolved: {
+      epochMs: r.ms,
+      date: r.date,
+      local: (r.iso || '').slice(0, 16),
+      iso: r.iso,
+    },
+    surface: r.phrase,
+    assumptions: [],
+    assumptionCodes: [],
+  };
+}
+
+function downloadIcs(ics, name) {
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+let renderedIds = '';
+
+function rebuildReminders(list) {
+  remList.innerHTML = '';
+  if (!list.length) { remNote.textContent = ''; return; }
+  for (const r of list) {
+    const row = document.createElement('div');
+    row.className = 'rem';
+    row.dataset.id = r.id;
+    row.innerHTML = '<div class="txt"><div class="q"></div><div class="when"></div><div class="cd"></div></div>'
+      + '<div class="act"><button class="ico cal" type="button" aria-label="ضيفه للتقويم">' + ICON_CAL + '</button>'
+      + '<button class="ico del" type="button" aria-label="امسح التذكير">' + ICON_TRASH + '</button></div>';
+    row.querySelector('.q').textContent = r.phrase;
+    const when = [r.date ? arabicDay(r.date) : '', r.iso ? arabicClock(r.iso) : ''].filter(Boolean).join(' · ');
+    row.querySelector('.when').textContent = when;
+    row.querySelector('.txt').addEventListener('click', () => {
+      input.value = r.phrase;
+      writeState({ input: r.phrase });
+      run();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    row.querySelector('.cal').addEventListener('click', () => {
+      const ics = buildIcs(reminderMatch(r), { timezone: r.tz || tzSel.value, now: new Date() });
+      if (!ics) return;
+      downloadIcs(ics, 'waqt-' + (r.date || 'reminder') + '.ics');
+      const b = row.querySelector('.cal');
+      b.style.borderColor = 'var(--accent)';
+      setTimeout(() => { b.style.borderColor = ''; }, 1400);
+    });
+    row.querySelector('.del').addEventListener('click', () => {
+      setReminders(reminders().filter((x) => x.id !== r.id));
+    });
+    remList.appendChild(row);
+  }
+  remNote.textContent = REM_NOTE;
+}
+
+function tickReminders() {
+  const list = reminders();
+  const now = Date.now();
+  const toFire = [];
+  for (const r of list) {
+    const row = remList.querySelector('.rem[data-id="' + r.id + '"]');
+    if (!row) continue;
+    const gap = r.ms - now;
+    const late = gap <= -12 * 3600000;
+    const due = gap <= 0;
+    row.classList.toggle('due', due && !late);
+    row.classList.toggle('past', late);
+    const cd = row.querySelector('.cd');
+    const text = late ? 'فاتت' : due ? 'حان الوقت' : 'باقي ' + humanGap(gap);
+    if (cd.textContent !== text) cd.textContent = text;
+    if (due && !r.fired) toFire.push(r.id);
+  }
+  if (toFire.length) {
+    const next = reminders().map((x) => toFire.indexOf(x.id) === -1 ? x : Object.assign({}, x, { fired: true }));
+    writeState({ reminders: next });
+    for (const id of toFire) {
+      const r = next.filter((x) => x.id === id)[0];
+      if (r) fireNotification(r);
+    }
+  }
+}
+
+function renderReminders() {
+  const list = reminders();
+  remSec.hidden = list.length === 0;
+  const ids = list.map((r) => r.id).join(',');
+  if (ids !== renderedIds) { rebuildReminders(list); renderedIds = ids; }
+  if (list.length) tickReminders();
+}
+
+function fireNotification(r) {
+  const title = r.phrase || 'تذكير';
+  const body = [r.date ? arabicDay(r.date) : '', r.iso ? arabicClock(r.iso) : ''].filter(Boolean).join(' · ');
+  const opts = {
+    body: body,
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: r.id,
+    renotify: true,
+  };
+  try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        if (reg) reg.showNotification(title, opts);
+        else new Notification(title, opts);
+      }).catch(() => { try { new Notification(title, opts); } catch (_) {} });
+      return;
+    }
+    new Notification(title, opts);
+  } catch (_) {}
+}
+
+function askNotifications() {
+  try {
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'default') return;
+    Notification.requestPermission();
+  } catch (_) {}
+}
+
+/* ---------------- today's sun times ---------------- */
+
+const SUN_ROWS = [
+  ['fajr', 'الفجر'],
+  ['noon', 'الضهر'],
+  ['asr', 'العصر'],
+  ['maghrib', 'المغرب'],
+  ['isha', 'العشاء'],
+];
+
+function renderSun() {
+  const tz = tzSel.value;
+  const place = PLACES[tz];
+  if (!place) { sunSec.hidden = true; return; }
+  const local = isoWithOffset(new Date(), tz).local || '';
+  const y = +local.slice(0, 4);
+  const mo = +local.slice(5, 7);
+  const d = +local.slice(8, 10);
+  if (!y) { sunSec.hidden = true; return; }
+  const now = Date.now();
+  const rows = [];
+  for (const pair of SUN_ROWS) {
+    const s = solarFor({ y: y, m: mo, d: d }, tz, pair[0]);
+    if (!s) continue;
+    rows.push({ name: pair[1], ms: s.instant.getTime() });
+  }
+  if (!rows.length) { sunSec.hidden = true; return; }
+  sunSec.hidden = false;
+  sunWhere.textContent = '· ' + place.name;
+  let nextIdx = -1;
+  rows.forEach((r, i) => { if (r.ms > now && nextIdx === -1) nextIdx = i; });
+  sunList.innerHTML = '';
+  rows.forEach((r, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sunrow' + (i === nextIdx ? ' next' : '');
+    b.innerHTML = '<span class="nm"></span><span class="tm"></span>';
+    b.querySelector('.nm').textContent = r.name + (i === nextIdx ? ' · اللي جاي' : '');
+    b.querySelector('.tm').textContent = arabicClock(isoWithOffset(new Date(r.ms), tz).iso);
+    b.addEventListener('click', () => {
+      input.value = r.name;
+      writeState({ input: r.name });
+      run();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    sunList.appendChild(b);
+  });
+}
+
+/* ---------------- install, offline, share-in ---------------- */
+
+function safeScroll(el, block) {
+  try { el.scrollIntoView({ behavior: 'smooth', block: block || 'nearest' }); } catch (_) {}
+}
+
+function standalone() {
+  try {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+  } catch (_) {}
+  return navigator.standalone === true;
+}
+
+let installEvent = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvent = e;
+  if (!standalone()) installBtn.hidden = false;
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!installEvent) { installBtn.hidden = true; return; }
+  installEvent.prompt();
+  try { await installEvent.userChoice; } catch (_) {}
+  installEvent = null;
+  installBtn.hidden = true;
+});
+
+window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
+
+(function iosTeach() {
+  const ua = navigator.userAgent || '';
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+  if (ios && safari && !standalone()) iosHint.hidden = false;
+})();
+
+function paintNet() { netEl.hidden = navigator.onLine; }
+window.addEventListener('online', paintNet);
+window.addEventListener('offline', paintNet);
+
+(function shareIn() {
+  let params;
+  try { params = new URLSearchParams(location.search); } catch (_) { return; }
+  const incoming = params.get('text') || params.get('title') || params.get('url') || '';
+  const prayer = params.has('prayer');
+  if (incoming) {
+    input.value = incoming.slice(0, 400);
+    writeState({ input: input.value });
+    run();
+  }
+  if (incoming || prayer) {
+    try { history.replaceState(null, '', location.pathname); } catch (_) {}
+  }
+  if (prayer) {
+    setTimeout(() => {
+      if (!sunSec.hidden) safeScroll(sunSec, 'start');
+    }, 350);
+  }
+})();
+
+/* the "فكرني" button on an answer */
+results.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-remind]');
+  if (!b) return;
+  const m = lastMatches[+b.getAttribute('data-remind')];
+  if (!m) return;
+  const added = addReminder(m);
+  const span = b.querySelector('span');
+  const old = span.textContent;
+  span.textContent = added ? 'اتسجّل' : 'متسجل قبل كده';
+  setTimeout(() => { span.textContent = old; }, 1600);
+  if (added && !remSec.hidden) safeScroll(remSec);
+});
+
+tzSel.addEventListener('change', () => {
+  writeState({ tz: tzSel.value });
+  tickClock();
+  renderSun();
+});
+
+input.addEventListener('input', () => { writeState({ input: input.value }); });
+
+/* ---------------- boot ---------------- */
+
+(function boot() {
+  const saved = readState();
+  if (saved.tz) tzSel.value = saved.tz;
+  if (typeof saved.input === 'string' && saved.input.trim()) input.value = saved.input;
+  else input.value = EXAMPLES[0];
+  if (!saved.tz) writeState({ tz: tzSel.value });
+  writeState({ input: input.value });
+  run();
+  tickClock();
+  setInterval(tickClock, 1000);
+  renderHistory();
+  renderReminders();
+  renderSun();
+  setInterval(() => { tickReminders(); }, 1000);
+  setInterval(renderSun, 60000);
+  paintNet();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    tickClock();
+    renderReminders();
+    renderSun();
+  });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+
 </script>
 </body>
 </html>
