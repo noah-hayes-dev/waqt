@@ -90,3 +90,131 @@ test('days from now without a clock time still keep the time of day', () => {
 test('a month date is not read as an hour before a part of day', () => {
   assert.equal(first('١٥ يناير').resolved.date, '2027-01-15');
 });
+
+// --- found by running the engine over everyday Masri, 12 December 2026 ------
+// Reference point: Saturday 12 December 2026, 10:00 in Cairo.
+const NOW2 = '2026-12-12T10:00:00+02:00';
+
+function first2(text) {
+  const out = parse(text, { now: NOW2, timezone: TZ });
+  assert.ok(out.matches.length > 0, 'no match for: ' + text);
+  return out.matches[0];
+}
+
+function all2(text) {
+  return parse(text, { now: NOW2, timezone: TZ }).matches;
+}
+
+test('"تلت" before a plural unit is three, not a third', () => {
+  assert.equal(first2('بعد تلت أيام').resolved.iso, '2026-12-15T10:00:00+02:00');
+  assert.equal(first2('تلت ساعات').resolved.minutes, 180);
+  assert.equal(first2('تلت ساعة').resolved.minutes, 20); // a third of an hour
+});
+
+test('a number word and a unit with no preposition is still a duration', () => {
+  assert.equal(first2('تلات أيام').resolved.minutes, 4320);
+  assert.equal(first2('كمان تلات أيام').resolved.iso, '2026-12-15T10:00:00+02:00');
+  assert.equal(first2('كمان ساعة').resolved.iso, '2026-12-12T11:00:00+02:00');
+});
+
+test('half and "إلا" on durations', () => {
+  assert.equal(first2('بعد ساعتين ونص').resolved.iso, '2026-12-12T12:30:00+02:00');
+  assert.equal(first2('بعد ساعه الا ربع').resolved.iso, '2026-12-12T10:45:00+02:00');
+  assert.equal(first2('بعد ٢ ساعات إلا ربع').resolved.iso, '2026-12-12T11:45:00+02:00');
+});
+
+test('"والنص" with the article', () => {
+  assert.equal(first2('الساعة ٧ والنص').resolved.time, '19:30');
+  const m = all2('٧ ونص بالليل');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].resolved.iso, '2026-12-12T19:30:00+02:00');
+});
+
+test('"الظهر" with ظ is noon, and 11 at noon is 11 in the morning', () => {
+  assert.equal(first2('بكرة الظهر').resolved.iso, '2026-12-13T12:00:00+02:00');
+  assert.equal(first2('الساعة ١١ الضهر').resolved.time, '11:00');
+  assert.equal(first2('الساعة ١ الضهر').resolved.time, '13:00');
+  assert.equal(first2('الساعة ١٢ الضهر').resolved.time, '12:00');
+});
+
+test('"الليلة" is tonight', () => {
+  assert.equal(first2('الليلة').resolved.time, '19:00');
+});
+
+test('impossible dates and times are refused, not invented', () => {
+  assert.equal(all2('٣٠ فبراير').length, 0);
+  assert.equal(all2('٣١ ابريل').length, 0);
+  assert.equal(all2('٢٥:٩٠').length, 0);
+  assert.equal(first2('00:30').resolved.iso, '2026-12-13T00:30:00+02:00');
+});
+
+test('a weekday named for this same day with "اللي جاي" means next week', () => {
+  assert.equal(first2('السبت اللي جاي').resolved.date, '2026-12-19');
+  assert.equal(first2('الخميس اللي فات').resolved.date, '2026-12-10');
+});
+
+test('before and after a part of day are told apart', () => {
+  assert.equal(first2('قبل المغرب').resolved.time, '17:00');
+  assert.equal(first2('بعد المغرب').resolved.time, '18:00');
+});
+
+test('a recurrence and the weekday inside it are one answer', () => {
+  const m = all2('كل اسبوع يوم التلات');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].kind, 'recurrence');
+  assert.equal(m[0].resolved.weekday, 'Tuesday');
+  const w = all2('الاسبوع الجاي يوم التلات');
+  assert.equal(w.length, 1);
+  assert.equal(w[0].resolved.date, '2026-12-15');
+});
+
+test('a day of the month with a month, however it is phrased', () => {
+  const a = all2('فكرني يوم ٢٥/١٢ الساعة ٩ الصبح');
+  assert.equal(a.length, 1);
+  assert.equal(a[0].resolved.iso, '2026-12-25T09:00:00+02:00');
+  const b = all2('في يوم ٥ من الشهر الجاي');
+  assert.equal(b.length, 1);
+  assert.equal(b[0].resolved.date, '2027-01-05');
+  const c = all2('يوم ٣٠ الشهر الجاي');
+  assert.equal(c.length, 1);
+  assert.equal(c[0].resolved.date, '2027-01-30');
+});
+
+test('a count anchored on a named day', () => {
+  const m = all2('بعد ٣ ايام من بكرة');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].resolved.date, '2026-12-16');
+});
+
+test('"١٢ إلا خمسة" is five to twelve', () => {
+  assert.equal(first2('١٢ إلا خمسة').resolved.time, '11:55');
+});
+
+test('half a month and half a year', () => {
+  assert.equal(first2('بعد شهر ونص').resolved.date, '2027-01-27');
+  assert.equal(first2('بعد سنة ونص').resolved.date, '2028-06-12');
+});
+
+test('"last" words say last, not next', () => {
+  assert.equal(first2('الشهر اللي فات').resolved.date, '2026-11-12');
+  assert.equal(first2('الشهر اللي فات').assumptionCodes.includes('date-last-month'), true);
+  assert.equal(first2('الأسبوع اللي فات').resolved.date, '2026-12-05');
+  assert.equal(first2('الأسبوع اللي فات').assumptionCodes.includes('date-last-week'), true);
+});
+
+test('start, middle and end of a month follow the qualifier', () => {
+  assert.equal(first2('آخر الشهر الجاي').resolved.date, '2027-01-31');
+  assert.equal(first2('آخر الشهر اللي فات').resolved.date, '2026-11-30');
+  assert.equal(first2('نص الشهر الجاي').resolved.date, '2027-01-15');
+  assert.equal(first2('آخر الشهر').resolved.date, '2026-12-31');
+  const m = all2('أول الشهر الجاي الساعة ٨ الصبح');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].resolved.iso, '2027-01-01T08:00:00+02:00');
+});
+
+test('a part of day and a named hour in the same phrase are one answer', () => {
+  const m = all2('الليلة بعد المغرب');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].resolved.time, '18:00');
+  assert.equal(first2('بعد الفجر').resolved.time, '06:00');
+});
