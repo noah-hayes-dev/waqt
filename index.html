@@ -180,7 +180,6 @@
 
   <section class="times" id="prayerList"></section>
   <button class="row mosque" id="mosqueBtn" type="button"><span class="nm" id="mosqueLabel"></span><span class="tm" id="mosqueValue"></span></button>
-  <p class="note" id="methodNote"></p>
 
   <section class="parse">
     <h2 id="parseLabel">اكتب وقت، وإحنا نحوّله</h2>
@@ -204,7 +203,6 @@
 
   <footer>
     <p><span class="dot" id="netDot"></span><span id="footOffline">بيشتغل من غير إنترنت. الجملة بتتحلل على جهازك.</span></p>
-    <p id="footMethod"></p>
   </footer>
 </div>
 
@@ -422,13 +420,13 @@ function gap(ms) {
 /* ---------------------------------------------------------------- the screen */
 const el = (id) => document.getElementById(id);
 const heroLabel = el('heroLabel'), heroName = el('heroName'), heroTime = el('heroTime'), heroCount = el('heroCount');
-const prayerList = el('prayerList'), methodNote = el('methodNote'), alarmBtn = el('alarmBtn'), calBtn = el('calBtn');
+const prayerList = el('prayerList'), alarmBtn = el('alarmBtn'), calBtn = el('calBtn');
 const alarmNote = el('alarmNote'), cityName = el('cityName'), langBtn = el('langBtn');
 const input = el('input'), micBtn = el('mic'), results = el('results'), examples = el('examples');
 const remSec = el('remSec'), remList = el('remList'), remNote = el('remNote');
 const histSec = el('histSec'), histList = el('histList');
 const cityDialog = el('cityDialog'), cityList = el('cityList'), citySearch = el('citySearch'), cityTitle = el('cityTitle');
-const installBtn = el('install'), netDot = el('netDot'), footOffline = el('footOffline'), footMethod = el('footMethod');
+const installBtn = el('install'), netDot = el('netDot'), footOffline = el('footOffline');
 
 let next = null;   // { key, name, ms, today }
 let mosque = Number(readState().mosque || 0) || 0;   // minutes the mosque adds or takes
@@ -476,8 +474,6 @@ function renderTimes() {
     prayerList.appendChild(row);
   }
   const m = METHODS[city.method];
-  methodNote.textContent = t().method + ': ' + pick(m) + ' · ' + pick(city);
-  footMethod.textContent = pick(m);
   el('mosqueLabel').textContent = mosque ? t().mosqueSaved : t().mosqueAsk;
   el('mosqueValue').textContent = mosqueText();
   sourceLine.innerHTML = '';
