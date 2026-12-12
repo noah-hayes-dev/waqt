@@ -34,9 +34,10 @@ test('half and quarter forms, with and without the hour word', () => {
 });
 
 test('parts of day on their own', () => {
-  assert.equal(first('الضهر').resolved.time, '12:00');
-  assert.equal(first('العصر').resolved.time, '15:00');
-  assert.equal(first('بعد المغرب').resolved.time, '18:00');
+  // these three are computed from the sun for Alexandria, not fixed hours
+  assert.equal(first('الضهر').resolved.time, '11:52');
+  assert.equal(first('العصر').resolved.time, '14:40');
+  assert.equal(first('بعد المغرب').resolved.time, '16:58');
   assert.equal(first('نص الليل').resolved.time, '00:00');
   assert.equal(first('الصبح').resolved.time, '09:00');
 });
