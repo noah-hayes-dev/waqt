@@ -1,6 +1,6 @@
 # waqt · وقت
 
-**Try it: https://noah-hayes-dev.github.io/waqt/** - one page, works on a phone, the text parsing runs entirely in the browser. The microphone button uses your browser's own speech service (see below).
+**Try it: https://noah-hayes-dev.github.io/waqt/** - installs to the home screen, works offline, the text parsing runs entirely on the device. The microphone button uses your browser's own speech service (see below).
 
 
 Resolve Arabic the way people actually speak it into dates, times and numbers that a tool call can use.
@@ -28,19 +28,84 @@ The libraries that do exist handle MSA, or manuscript dates, or transliteration.
 
 `waqt` does the small, boring, high-stakes part: it turns what a person said into an ISO 8601 timestamp, and it says out loud what it had to assume.
 
-## The demo page
+## The app
 
-`index.html` is the whole engine and the page in one file. Open it in any
-browser, on a phone or a laptop, with no server and no network. Type a phrase and
-it resolves in front of you. Typing never leaves your device. The microphone button, if your browser shows one, hands the audio to the browser's speech service to turn it into text, and that service may be online. The engine only ever sees the text that comes back.
+https://noah-hayes-dev.github.io/waqt/ is the app, not just a page. Open it on a
+phone and it installs to the home screen with its own icon, then opens from the
+home screen with no browser chrome and **no network**: a service worker keeps the
+page, the manifest and the icons on the device, so it starts with the screen it
+had last time instead of a blank page. Airplane mode is a supported state, not an
+error.
 
-Every answer comes with a **ضيفه للتقويم** button: it writes an `.ics` file on your
-own device for the resolved time, with the sentence you typed as the title and the
-assumption that decided the time in the event's note, so the reason is still there
-when the reminder fires a week later. Nothing is uploaded and no account is needed;
-your phone's own calendar opens the file.
+`index.html` is the whole engine and the page in one file. Typing never leaves the
+device. The microphone button, if the browser shows one, hands the audio to the
+browser's own speech service to turn it into text, and that service may be online;
+the engine only ever sees the text that comes back.
 
-It is also the repository's front page: https://noah-hayes-dev.github.io/waqt/
+What it remembers, in `localStorage` under `waqt.v1`, and nothing else:
+
+- the last sentence you typed, so a reload or a restart puts you back where you were
+- the timezone you picked
+- your last eight sentences, tappable, and **re-resolved against now**, so `بكرة`
+  saved yesterday means tomorrow again, not yesterday
+- your reminders
+
+### فكرني — a reminder, not an exported file
+
+A resolved date-time comes with a **فكرني** button. The reminder is stored on the
+device and shown with a countdown that ticks while the app is open. When the time
+lands, the app fires a device notification (with a vibration where the phone has
+one). Reopen the app after the time passed and it says **فاتت** instead of
+pretending.
+
+The honest limit, and the page says it too: **a web app cannot guarantee a
+notification while it is closed.** Browsers give a closed page no timer, and
+Notification Triggers, the one API that would, never shipped. So the guaranteed
+path is the **ضيفه للتقويم** button on the same card, which writes an `.ics` file
+your own calendar opens; a calendar reminder fires with the app, the browser and
+the network all off. The reminder row carries that button too.
+
+### المنبه — a real system alarm, where the phone allows it
+
+On Android the answer also offers **ظبّط منبه**, which hands the resolved hour and
+minute to the phone's own clock app through `android.intent.action.SET_ALARM`. The
+clock app opens pre-filled, the person confirms it, and from then on it is a real
+alarm: the system's sound, its snooze, its Do Not Disturb rules. If no app on the
+phone takes that intent, the link falls back to this page with `?noalarm=1` and the
+app says so and points at the calendar file, instead of failing quietly.
+
+The honest limit is in the card: `SET_ALARM` carries an hour and a minute, not a
+date, so the alarm rings at that clock time at its next occurrence. A reminder three
+days out still wants the `.ics` file, which does carry the date.
+
+Nothing is sent anywhere to make this work: no email, no server, no analytics, no
+account. The sentence stays on the phone.
+
+### Share into وقت
+
+The manifest registers a share target, so on Android the phone's share sheet
+offers وقت. Share a message from WhatsApp (or anything else) into it and the
+sentence lands in the box already resolved. The same route is a plain link:
+`?text=...` pre-fills the box, which is what the app's long-press shortcuts use.
+
+### Today's sun times
+
+Under the answer, the app shows today's Fajr, Dhuhr, Asr, Maghrib and Isha for the
+selected timezone's city, computed by the same solar code the parser uses for
+`بعد المغرب`, with the next one highlighted. Tapping a row resolves it, so the
+numbers and the phrase can never disagree.
+
+Every answer still comes with **ضيفه للتقويم**: an `.ics` file built on the device
+for the resolved time, with the sentence you typed as the title and the assumption
+that decided the time in the event's note, so the reason is still there when the
+reminder fires a week later.
+
+### What it needs from the network
+
+Nothing, and no key of any kind. The parser is deterministic, offline and
+dependency-free, and a free-tier key that runs out would make the app worse than
+no key at all. There is no model call, no account and no server; the app is static
+files on GitHub Pages.
 
 To run the CLI without cloning, copy `waqt.mjs` and `waqt-cli.mjs` into one folder and run `node waqt-cli.mjs "بكرة الساعة ٧"`.
 
@@ -141,7 +206,7 @@ Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in Decembe
 node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 ```
 
-71 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
+73 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
 
 `index.html` carries the same engine as `waqt.mjs`, so a change to the engine has to be copied into the page as well; the page code that follows the engine in that file is the demo itself.
 
@@ -150,6 +215,18 @@ node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 MIT.
 
 ## Changes
+
+### 0.2.0
+
+The page became an app, with no new dependency and no network call:
+
+- **It installs.** `manifest.webmanifest` and a service worker cache the page, the manifest and the four icons, so it opens from the home screen in its own window with no network. The app still works in a tab, and `index.html` still opens from the filesystem.
+- **It remembers.** The last sentence, the timezone, the last eight sentences and the reminders live in `localStorage`; a reload restores the sentence instead of showing an example.
+- **فكرني.** A resolved time can be kept as a reminder with a live countdown and a device notification. A closed app cannot be woken by a timer in any browser, so the card says so and carries the `.ics` button, which is the path that fires with the app closed.
+- **المنبه.** On Android the resolved time becomes a `SET_ALARM` intent: the clock app opens pre-filled and the person confirms a real system alarm. Where no app answers the intent, `browser_fallback_url` returns to the page with `?noalarm=1` and the app says to use the calendar file.
+- **Share into وقت.** A share target in the manifest, and `?text=...` as the same route without it, so a sentence can arrive from another app.
+- **Today's sun times** for the selected city, from the same solar code the parser uses for `بعد المغرب`, each row tappable.
+- The last eight sentences re-resolve against now when you tap them, so `بكرة` saved yesterday means tomorrow.
 
 ### 0.1.5
 
