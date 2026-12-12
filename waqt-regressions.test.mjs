@@ -131,7 +131,7 @@ test('"والنص" with the article', () => {
 });
 
 test('"الظهر" with ظ is noon, and 11 at noon is 11 in the morning', () => {
-  assert.equal(first2('بكرة الظهر').resolved.iso, '2026-12-13T12:00:00+02:00');
+  assert.equal(first2('بكرة الظهر').resolved.iso, '2026-12-13T11:55:00+02:00'); // solar noon, Alexandria
   assert.equal(first2('الساعة ١١ الضهر').resolved.time, '11:00');
   assert.equal(first2('الساعة ١ الضهر').resolved.time, '13:00');
   assert.equal(first2('الساعة ١٢ الضهر').resolved.time, '12:00');
@@ -154,8 +154,8 @@ test('a weekday named for this same day with "اللي جاي" means next week',
 });
 
 test('before and after a part of day are told apart', () => {
-  assert.equal(first2('قبل المغرب').resolved.time, '17:00');
-  assert.equal(first2('بعد المغرب').resolved.time, '18:00');
+  assert.equal(first2('قبل المغرب').resolved.time, '15:59'); // an hour before computed sunset
+  assert.equal(first2('بعد المغرب').resolved.time, '16:59');
 });
 
 test('a recurrence and the weekday inside it are one answer', () => {
@@ -215,8 +215,8 @@ test('start, middle and end of a month follow the qualifier', () => {
 test('a part of day and a named hour in the same phrase are one answer', () => {
   const m = all2('الليلة بعد المغرب');
   assert.equal(m.length, 1);
-  assert.equal(m[0].resolved.time, '18:00');
-  assert.equal(first2('بعد الفجر').resolved.time, '06:00');
+  assert.equal(m[0].resolved.time, '16:59');
+  assert.equal(first2('بعد الفجر').resolved.time, '05:17'); // computed dawn, not a fixed hour
 });
 
 test('three quarters of an hour, and "إلا" on a dual unit', () => {
@@ -231,4 +231,19 @@ test('a weekday recurrence keeps its clock time', () => {
   assert.equal(m[0].kind, 'recurrence');
   assert.equal(m[0].resolved.weekday, 'Thursday');
   assert.equal(m[0].resolved.time, '20:00');
+});
+
+test('prayer-relative phrases are computed for a place, and move with the year', () => {
+  const dec = parse('بعد المغرب', { now: '2026-12-12T10:00:00+02:00', timezone: 'Africa/Cairo' }).matches[0];
+  const jul = parse('بعد المغرب', { now: '2026-07-12T10:00:00+03:00', timezone: 'Africa/Cairo' }).matches[0];
+  assert.equal(dec.resolved.time, '16:59');
+  assert.equal(jul.resolved.time, '20:07');
+  assert.ok(dec.assumptions.join(' ').includes('الإسكندرية'), 'the place is named in the note');
+  assert.equal(parse('الفجر', { now: '2026-12-12T10:00:00+02:00', timezone: 'Africa/Cairo' }).matches[0].resolved.time, '05:17');
+  assert.equal(parse('العشاء', { now: '2026-12-12T10:00:00+02:00', timezone: 'Africa/Cairo' }).matches[0].resolved.time, '18:23');
+});
+
+test('a timezone with no place refuses a prayer phrase instead of guessing', () => {
+  const out = parse('بعد المغرب', { now: '2026-12-12T10:00:00+00:00', timezone: 'UTC' });
+  assert.equal(out.matches.length, 0);
 });
