@@ -10,7 +10,7 @@
  * MIT.
  */
 
-export const VERSION = '0.1.2';
+export const VERSION = '0.1.3';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -749,7 +749,8 @@ function extractAtoms(tokens) {
     const BARE_TIME_UNIT = new Set(['ثانيه', 'دقيقه', 'ساعه', 'ثواني', 'دقايق', 'ساعات']);
     if ((tok.type === 'word' && (BARE_TIME_UNIT.has(tok.text) || DUAL_UNITS[tok.text] !== undefined || FRACTION_WORDS[tok.text] !== undefined))
         || (tok.type === 'num' && next && next.type === 'word' && DURATION_UNIT[next.text] !== undefined)
-        || (tok.type === 'word' && numberWordValue(tok) !== null && next && next.type === 'word' && DURATION_UNIT[next.text] !== undefined)) {
+        || (tok.type === 'word' && numberWordValue(tok) !== null && next && next.type === 'word' && DURATION_UNIT[next.text] !== undefined)
+        || (tok.type === 'word' && readFraction(tokens, i) !== null)) {
       const dur = readDuration(tokens, i);
       if (dur) {
         let end = dur.end;
@@ -888,6 +889,19 @@ function readNumberBackwards(tokens, i) {
   return { value: n.value, start };
 }
 
+function readFraction(tokens, i) {
+  const t = tokens[i];
+  if (!t || t.type !== 'word') return null;
+  const f = fractionValue(t.text);
+  if (f !== undefined) return { value: f, end: i + 1 };
+  // "تلات ارباع ساعة" is three quarters of an hour
+  if ((t.text === 'تلات' || t.text === 'تلاته') && tokens[i + 1] && tokens[i + 1].type === 'word'
+      && (tokens[i + 1].text === 'ارباع' || tokens[i + 1].text === 'أرباع')) {
+    return { value: 0.75, end: i + 2 };
+  }
+  return null;
+}
+
 function readDuration(tokens, i) {
   let j = i;
   // a dual unit carries its own number: "ساعتين" = two hours
@@ -897,17 +911,25 @@ function readDuration(tokens, i) {
     let minutes = DUAL_UNITS[unitTok.text];
     const w = tokens[j];
     const halfUnit = minutes / 4; // half of one unit: "ساعتين ونص" is 2.5 hours, not 3
+    const oneUnit = minutes / 2;
     if (w && w.type === 'word' && ['ونص', 'ونصف'].includes(w.text)) { minutes += halfUnit; j++; }
     else if (isConjunction(w) && tokens[j + 1] && tokens[j + 1].text === 'نص') { minutes += halfUnit; j += 2; }
+    else if (w && w.type === 'word' && w.text === 'الا' && tokens[j + 1] && tokens[j + 1].type === 'word') {
+      const f = fractionValue(tokens[j + 1].text);
+      const n = numberWordValue(tokens[j + 1]);
+      if (f !== undefined) { minutes -= oneUnit * f; j += 2; }
+      else if (n !== null) { minutes -= n; j += 2; }
+    }
     return { minutes: Math.round(minutes), end: j, unit: unitTok.text };
   }
   // fraction first: "نص ساعة", "ربع ساعة", "تلت ساعة"
   let value = null;
   let fracTok = null;
-  if (tokens[j] && tokens[j].type === 'word' && FRACTION_WORDS[tokens[j].text] !== undefined) {
+  const frac = readFraction(tokens, j);
+  if (frac) {
     fracTok = tokens[j].text;
-    value = FRACTION_WORDS[tokens[j].text];
-    j++;
+    value = frac.value;
+    j = frac.end;
   } else {
     const n = readNumber(tokens, j);
     if (n) { value = n.value; j = n.end; }
@@ -916,12 +938,15 @@ function readDuration(tokens, i) {
   if (value === null) return null;
   const unitTok = tokens[j];
   if (!unitTok || unitTok.type !== 'word') return null;
-  const unitMinutes = DURATION_UNIT[unitTok.text];
+  // "تلات ارباع الساعة": the unit can carry the article
+  const unitMinutes = DURATION_UNIT[unitTok.text] !== undefined
+    ? DURATION_UNIT[unitTok.text]
+    : DURATION_UNIT[String(unitTok.text).replace(/^ال/, '')];
   if (unitMinutes === undefined) return null;
   j++;
   // dual forms already carry the "2": "ساعتين" = 120, so only multiply when
   // the unit is a plain unit
-  const dual = DUAL_UNITS[unitTok.text] !== undefined;
+  const dual = DUAL_UNITS[unitTok.text] !== undefined || DUAL_UNITS[String(unitTok.text).replace(/^ال/, '')] !== undefined;
   // "تلت أيام" is three days, not a third of a day: a fraction needs a
   // singular unit to mean a fraction
   if (PLURAL_UNITS.has(unitTok.text) && (fracTok === 'تلت' || fracTok === 'ثلث')) value = 3;
@@ -1330,9 +1355,24 @@ export function parse(text, options = {}) {
     merged.push(a);
   }
 
+  // "كل أسبوع يوم الخميس الساعة ٨ بالليل": the clock time belongs to the
+  // recurrence that was built from the weekday
+  const consolidated = [];
+  for (let k = 0; k < merged.length; k++) {
+    const a = merged[k];
+    const b = merged[k + 1];
+    if (a.type === 'recurrence' && !a.time && b && (b.type === 'time' || b.type === 'datetime')
+        && b.span[0] - a.span[1] <= 3) {
+      consolidated.push({ ...a, time: b, span: [a.span[0], b.span[1]] });
+      k++;
+      continue;
+    }
+    consolidated.push(a);
+  }
+
   const matches = [];
 
-  for (const atom of merged) {
+  for (const atom of consolidated) {
     const notes = [];
     const assumptions = [];
 
