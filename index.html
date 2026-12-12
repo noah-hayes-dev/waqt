@@ -264,7 +264,7 @@ const T = {
     footNote: 'Nothing is stored on a server, and there is no account.',
     remNote: 'The alert arrives while the app is open. The calendar is what reaches you when it is closed.',
     examples: ['remind me tomorrow at 7:30', 'in 2 hours', 'next thursday at 10'],
-    h: 'h', m: 'min', d: 'd', and: ' ', less: 'under a minute',
+    h: 'h', m: 'm', d: 'd', and: ' ', less: 'under a minute',
     certain: 'The sentence was unambiguous.', assumeFallback: 'One assumption was needed',
   },
 };
@@ -449,7 +449,8 @@ function renderTimes() {
 function renderHero() {
   next = computeNext();
   heroLabel.textContent = t().next;
-  heroName.textContent = pick(PRAYERS.find((p) => p.key === next.key));
+  const base = pick(PRAYERS.find((p) => p.key === next.key));
+  heroName.textContent = next.today ? base : base + ' · ' + (lang === 'ar' ? 'بكرة' : 'tomorrow');
   heroTime.textContent = clock12(next.ms, city.tz);
   calBtn.textContent = t().cal;
   alarmBtn.textContent = t().alarm;
