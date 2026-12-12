@@ -105,12 +105,12 @@ A timestamp that looks right and is wrong is worse than no timestamp. So:
 | Kind | Examples |
 | --- | --- |
 | Day words | النهاردة · بكرة · بعد بكرة · امبارح · أول امبارح |
-| Weekdays | يوم التلات · الجمعة الجاية · الحد · يوم الخميس |
-| Weeks, months, years | الأسبوع اللي جاي · الشهر الجاي · الشهر اللي فات · السنة الجاية · أول الشهر · نص الشهر · آخر الشهر · للشهر اللي جاي |
+| Weekdays | يوم التلات · الجمعة الجاية · الخميس اللي فات · الحد · يوم الخميس |
+| Weeks, months, years | الأسبوع اللي جاي · الشهر الجاي · الشهر اللي فات · السنة الجاية · أول الشهر · نص الشهر · آخر الشهر · للشهر اللي جاي · الأسبوع الجاي يوم التلات · يوم ٣٠ الشهر الجاي |
 | Dates | ٢٥/١٢ · ٢٥-١٢-٢٠٢٦ · ٢٥ ديسمبر · ٥ يناير الساعة ٩ · يوم ٢٨ · يوم ٩ ديسمبر الساعة ١١ |
 | Clock | الساعة ٧ · ٧:٣٠ · ٧ ونص · ٧ وربع · ٧ إلا ربع · ١٠ إلا تلت · الساعة تسعة |
-| Parts of day | الصبح · الضهر · العصر · المغرب · بالليل · نص الليل · الفجر · بعد المغرب |
-| Durations | بعد ساعتين · بعد ٣ أيام · خلال نص ساعة · بعد تلات أسابيع · يومين · ٣٠ دقيقة |
+| Parts of day | الصبح · الضهر · الظهر · العصر · المغرب · بالليل · نص الليل · الفجر · الليلة · بعد المغرب · قبل المغرب |
+| Durations | بعد ساعتين · بعد ٣ أيام · تلت أيام · كمان تلات أيام · بعد ساعتين ونص · بعد ساعه إلا ربع · خلال نص ساعة · بعد شهر ونص · يومين · ٣٠ دقيقة |
 | Recurrence | كل يوم الساعة ٩ الصبح · كل أسبوع · كل تلات · كل شهر |
 | Numbers and money | مية وعشرين · ألفين · تلاته الاف · ٥٠٠ جنيه · ٢٠ دولار |
 | English in the same note | tomorrow at 7pm · 4:00 p.m. · in 2 hours · next week · friday at 10am · day after tomorrow |
@@ -125,6 +125,7 @@ Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in Decembe
 - **No Arabizi.** `bukra` is not `بكرة` here. Transliteration is a different problem with its own tools.
 - **No English month names.** `May` and `March` are ordinary English words, and guessing wrong there is exactly the mistake this library avoids.
 - **No chains.** "بعد ٣ أيام من يوم التلات" resolves the first part only.
+- **No ranges.** "من بكرة لحد الجمعة" comes back as two dates, not one span.
 - **No calendar arithmetic beyond the clock.** No working days, no holidays, no prayer times.
 - **Egyptian and Gulf phrasing first.** Levantine and Moroccan forms are only partly covered.
 
@@ -134,8 +135,31 @@ Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in Decembe
 node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 ```
 
-48 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
+67 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
+
+`index.html` carries the same engine as `waqt.mjs`. After editing the engine, run `node tools/sync-page.mjs` to copy it into the page, and `node tools/sync-page.mjs --check` to confirm the two have not drifted apart.
 
 ## License
 
 MIT.
+
+## Changes
+
+### 0.1.2
+
+Fixed after running the engine over everyday Masri sentences:
+
+- `بعد تلت أيام` was read as a third of a day. A fraction word before a plural unit is a count: `تلت أيام` is three days, `تلت ساعة` is twenty minutes.
+- `تلات أيام`, `كمان تلات أيام` and `يومين من دلوقتي` now resolve; before, they matched nothing or lost the count.
+- `بعد ساعتين ونص` gave three hours, and `بعد ٢ ساعات إلا ربع` ignored the `إلا`. Half and `إلا` now apply to the unit.
+- `الساعة ٧ والنص` gave 7:00 and `٧ ونص بالليل` came back twice. Both give one answer, 19:30.
+- `الظهر` (with ظ) was not a part of day, so `بكرة الظهر` silently dropped the noon. It is noon now, and `١١ الضهر` is 11:00 rather than 23:00.
+- `الليلة` matched nothing. It is tonight.
+- `٣٠ فبراير`, `٣١ ابريل` and `٢٥:٩٠` were answered as if they existed. They are refused now, and `00:30` is half past midnight instead of half past noon.
+- `السبت اللي جاي` said on a Saturday returned that same day. `الخميس اللي فات` returned the coming Thursday. Both point at the right week now.
+- `قبل المغرب` and `بعد المغرب` both gave 18:00. They are an hour apart now, and the assumption says which reading was taken.
+- `كل اسبوع يوم التلات` and `الاسبوع الجاي يوم التلات` each returned two answers. One now.
+- `يوم ٢٥/١٢ الساعة ٩ الصبح`, `في يوم ٥ من الشهر الجاي` and `يوم ٣٠ الشهر الجاي` lost the day. They resolve whole.
+- `١٢ إلا خمسة` matched nothing.
+- `بعد شهر ونص` became two months and `بعد سنة ونص` became two years. Half a month is fifteen days and half a year is six months.
+- `الشهر اللي فات` and `الأسبوع اللي فات` said "next" in their assumption while returning the past date.
