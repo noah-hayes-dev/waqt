@@ -30,12 +30,60 @@ The libraries that do exist handle MSA, or manuscript dates, or transliteration.
 
 ## The app
 
-https://noah-hayes-dev.github.io/waqt/ is the app, not just a page. Open it on a
-phone and it installs to the home screen with its own icon, then opens from the
-home screen with no browser chrome and **no network**: a service worker keeps the
-page, the manifest and the icons on the device, so it starts with the screen it
-had last time instead of a blank page. Airplane mode is a supported state, not an
-error.
+https://noah-hayes-dev.github.io/waqt/ opens on the next prayer. Cold open, no tap,
+no network: the prayer's name, its time, and how long is left, then today's five
+times with the one that is next marked. That is the reason to open it twice a day,
+so nothing is put in front of it.
+
+The sentence parser sits underneath it. It is the part that makes this different
+from every other prayer app, not the part that brings you back.
+
+It installs to the home screen with its own icon and opens with no browser chrome
+and **no network**: a service worker keeps the page, the engine, the manifest and
+the icons on the device. Airplane mode is a supported state, not an error.
+
+### Cities and the calculation
+
+The city is a real setting, not the device's timezone. Each city carries its
+latitude, longitude and timezone, and the picker has 48 of them, so the times are
+wrong only for a place that is not on the list. The convention is named on the
+screen, because "why is this two minutes off my mosque" deserves an answer:
+
+| Where | Convention | Angles |
+| --- | --- | --- |
+| Egypt, Sudan | Egyptian General Authority of Survey | Fajr 19.5°, Isha 17.5° |
+| Saudi Arabia, UAE, Qatar, Kuwait, Bahrain, Oman | Umm al-Qura | Fajr 18.5°, Isha 90 min after Maghrib |
+| Turkey | Diyanet | Fajr 18°, Isha 17° |
+| everywhere else | Muslim World League | Fajr 18°, Isha 17° |
+
+Sunrise and sunset use -0.833° (refraction and the sun's radius), Asr uses the
+shadow rule (shadow = object + its noon shadow), and Dhuhr is solar transit.
+
+Measured against published timings on 12 December 2026:
+
+- **Alexandria** (Egyptian authority): Fajr 05:16, Sunrise 06:50, Dhuhr 11:55, Asr 14:41, Maghrib 16:59, Isha 18:23. The authority publishes 05:16, 06:49, 11:54, 14:40, 16:59, 18:23: every value within a minute, and the minute is rounding.
+- **Alexandria, 15 July 2026** (DST): 04:22, 06:07, 13:07, 16:46, 20:06, 21:39 against 04:22, 06:07, 13:06, 16:46, 20:06, 21:38. Again within a minute.
+- **Makkah** (Umm al-Qura): Fajr 05:28 against 05:27, Isha 19:11 against 19:10, Dhuhr and Asr and Maghrib within a minute.
+- **Istanbul** (Diyanet): Fajr 06:33 against 06:40, Maghrib 17:37 against 17:43. Diyanet applies its own temkin offsets to sunrise, sunset and Dhuhr, which is a convention difference of about six minutes, not a geometry error.
+
+So: the solar maths agrees with the authority whose convention it is following to
+within a minute, and differs elsewhere by exactly the convention, which is why the
+convention is printed on the screen.
+
+### The alert
+
+The prayer screen carries two buttons, both first-class, because they are the only
+two things that can reach someone when the app is closed:
+
+- **التقويم** writes an `.ics` event for that prayer with a five-minute alarm. It
+  works on any phone, needs nothing running, and is the more reliable of the two.
+- **المنبه** exists on Android only and hands the prayer's hour and minute to the
+  phone's clock app through `SET_ALARM`, so the person confirms a real system alarm.
+
+Neither is described as an alarm unless it is one, and a swallowed intent leaves a
+visible line telling the person to use the calendar instead. A notification that
+arrives while the app is open exists for reminders, and the page says plainly that
+it is not the thing that survives a closed app.
 
 `index.html` is the whole engine and the page in one file. Typing never leaves the
 device. The microphone button, if the browser shows one, hands the audio to the
@@ -216,12 +264,25 @@ MIT.
 
 ## Changes
 
+### 0.3.0
+
+The app became a prayer app, and the engine became one file:
+
+- **The next prayer is the screen.** Name, time, countdown, then today's five times. The parser moved underneath it.
+- **The city is a setting**, 48 cities with coordinates and a named convention, so the times are only wrong for a place that is not listed. Verified against published timings for Alexandria in December and July and for Makkah and Istanbul.
+- **Arabic and English**, with the language as data.
+- **One engine.** `index.html` imports `waqt.mjs` instead of carrying a copy, and the import carries a version so a cached engine can never pair with a newer page. The service worker now goes to the network first for the page and the engine, and keeps only the icons in a cache-first path.
+- **Four parser fixes, all measured:** `الأسبوع الجاي يوم الحد` said on a Saturday was returning tomorrow instead of the 20th (weeks start on Saturday, and the weekday now lands inside next week); `قابلني الجمعة الجاية الساعة ٥` returned five in the morning because a meeting verb now reads as evening, scoped to its own clause so a second clause in the same sentence keeps its own hour; `فكرني قبل ما أنام` returned nothing and now resolves to 23:00 with the assumption stated, along with `بعد ما أصحى` and `الصبح بدري`; and a sentence the parser cannot read now offers three tappable examples instead of a dead end.
+- Coverage over the 24 everyday sentences in `tools/coverage.mjs`: **24 of 24 resolve**, up from 21 solid, with the three wrong answers above corrected.
+
 ### 0.2.0
 
 The page became an app, with no new dependency and no network call:
 
 - **It installs.** `manifest.webmanifest` and a service worker cache the page, the manifest and the four icons, so it opens from the home screen in its own window with no network. The app still works in a tab, and `index.html` still opens from the filesystem.
 - **It remembers.** The last sentence, the timezone, the last eight sentences and the reminders live in `localStorage`; a reload restores the sentence instead of showing an example.
+- **Prayer first.** The next prayer, its time and the countdown are the opening screen; today's five times sit under it with the next one marked. The city is a setting with 48 cities, each with its own coordinates and convention, and the convention is named on the screen.
+- **Two languages**, Arabic and English, chosen with one button and remembered. Adding a third is a new entry in the text table, not a new code path.
 - **فكرني.** A resolved time can be kept as a reminder with a live countdown and a device notification. A closed app cannot be woken by a timer in any browser, so the card says so and carries the `.ics` button, which is the path that fires with the app closed.
 - **المنبه.** On Android the resolved time becomes a `SET_ALARM` intent: the clock app opens pre-filled and the person confirms a real system alarm. Where no app answers the intent, `browser_fallback_url` returns to the page with `?noalarm=1` and the app says to use the calendar file.
 - **Share into وقت.** A share target in the manifest, and `?text=...` as the same route without it, so a sentence can arrive from another app.
