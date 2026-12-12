@@ -1,0 +1,63 @@
+{
+  "name": "وقت — waqt",
+  "short_name": "وقت",
+  "description": "اكتب الجملة زي ما بتقولها، ووقت يحوّلها لوقت بالظبط، ويقولك الفرض اللي افترضه، ويفكّرك في المعاد. بيشتغل من غير إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "/waqt/",
+  "start_url": "./?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#f6f7f9",
+  "theme_color": "#0b6b58",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "فكرني بكرة الساعة ٧ ونص",
+      "short_name": "فكرني",
+      "url": "./?text=%D9%81%D9%83%D8%B1%D9%86%D9%8A%20%D8%A8%D9%83%D8%B1%D8%A9%20%D8%A7%D9%84%D8%B3%D8%A7%D8%B9%D8%A9%207%20%D9%88%D9%86%D8%B5"
+    },
+    {
+      "name": "مواقيت النهاردة",
+      "short_name": "المواقيت",
+      "url": "./?prayer=1"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
