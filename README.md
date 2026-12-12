@@ -34,6 +34,12 @@ The libraries that do exist handle MSA, or manuscript dates, or transliteration.
 browser, on a phone or a laptop, with no server and no network. Type a phrase and
 it resolves in front of you. Typing never leaves your device. The microphone button, if your browser shows one, hands the audio to the browser's speech service to turn it into text, and that service may be online. The engine only ever sees the text that comes back.
 
+Every answer comes with a **ضيفه للتقويم** button: it writes an `.ics` file on your
+own device for the resolved time, with the sentence you typed as the title and the
+assumption that decided the time in the event's note, so the reason is still there
+when the reminder fires a week later. Nothing is uploaded and no account is needed;
+your phone's own calendar opens the file.
+
 It is also the repository's front page: https://noah-hayes-dev.github.io/waqt/
 
 To run the CLI without cloning, copy `waqt.mjs` and `waqt-cli.mjs` into one folder and run `node waqt-cli.mjs "بكرة الساعة ٧"`.
@@ -144,6 +150,10 @@ node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 MIT.
 
 ## Changes
+
+### 0.1.4
+
+- The page can now export a reminder: an `.ics` file built in the browser, one button per answer, with the resolved time, the sentence, and the assumption in the event note. Timed events get a 15-minute alarm; a date with no clock time becomes an all-day event.
 
 ### 0.1.3
 
