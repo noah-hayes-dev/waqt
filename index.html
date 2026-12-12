@@ -176,6 +176,16 @@
     font-size: 19px; font-weight: 600;
   }
   button.remind svg { width: 24px; height: 24px; }
+  a.alarm {
+    margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 20px;
+    border-radius: 14px; border: 2px solid var(--ink); background: #fff; color: var(--ink);
+    font-size: 19px; font-weight: 600; text-decoration: none;
+  }
+  a.alarm svg { width: 24px; height: 24px; }
+  .alarmnote { color: var(--muted); font-size: 15px; margin: 10px 0 0; line-height: 1.5; }
+  .alarmnote.loud { color: #b3261e; font-weight: 600; }
+  .rem .ico.alarm { color: var(--ink); text-decoration: none; }
+  .hint.loud { background: #fff5f4; border-color: #f0c3bf; color: #8c1d18; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -258,7 +268,7 @@
   </footer>
 </div>
 
-<div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l3 3M17 7l-3 3"/></svg></span><span id="i-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span id="i-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></span><span id="i-trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></span></div>
+<div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l3 3M17 7l-3 3"/></svg></span><span id="i-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span id="i-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></span><span id="i-alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L3 5M19 3l2 2"/></svg></span><span id="i-trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></span></div>
 <script type="module">
 /**
  * waqt - Arabic (dialect-first) date, time and number resolver for tool calls.
@@ -2073,7 +2083,16 @@ function bigBlock(m, idx) {
   const remind = (m.kind === 'datetime' && r.epochMs)
     ? `<button class="remind" type="button" data-remind="${idx}">${ICON_BELL}<span>فكرني</span></button>`
     : '';
-  const actions = (copy || cal || altBtn || remind) ? `<div class="actions">${remind}${altBtn}${cal}${copy}</div>` : '';
+  const alarmHref = (m.kind === 'datetime' && r.epochMs && IS_ANDROID) ? alarmUrl(r.local || r.iso) : '';
+  const alarm = alarmHref
+    ? `<a class="alarm" href="${esc(alarmHref)}" data-alarm="1">${ICON_ALARM}<span>ظبّط منبه</span></a>`
+    : '';
+  const alarmNote = alarmHref
+    ? '<p class="alarmnote">المنبه بيتظبط على الساعة دي في أقرب مرة، مش على التاريخ ده. لو مافتحش تطبيق المنبه، استخدم «ضيفه للتقويم».</p>'
+    : '';
+  const actions = (copy || cal || altBtn || remind || alarm)
+    ? `<div class="actions">${remind}${alarm}${altBtn}${cal}${copy}</div>${alarmNote}`
+    : '';
 
   const body = ambiguousHour
     ? `${notes}${time}${day}${extra}${iso ? `<div class="iso">${esc(iso)}</div>` : ''}${actions}`
@@ -2212,6 +2231,8 @@ const ICON_COPY = document.getElementById('i-copy').innerHTML;
 const ICON_CAL = document.getElementById('i-cal').innerHTML;
 const ICON_SWAP = document.getElementById('i-swap').innerHTML;
 const ICON_BELL = document.getElementById('i-bell').innerHTML;
+const ICON_ALARM = document.getElementById('i-alarm').innerHTML;
+const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
 const ICON_TRASH = document.getElementById('i-trash').innerHTML;
 
 let lastMatches = [];
@@ -2484,7 +2505,9 @@ function rebuildReminders(list) {
     row.className = 'rem';
     row.dataset.id = r.id;
     row.innerHTML = '<div class="txt"><div class="q"></div><div class="when"></div><div class="cd"></div></div>'
-      + '<div class="act"><button class="ico cal" type="button" aria-label="ضيفه للتقويم">' + ICON_CAL + '</button>'
+      + '<div class="act">'
+      + (IS_ANDROID ? '<a class="ico alarm" href="' + esc(alarmUrl((r.iso || '').slice(0, 16))) + '" aria-label="ظبّط منبه">' + ICON_ALARM + '</a>' : '')
+      + '<button class="ico cal" type="button" aria-label="ضيفه للتقويم">' + ICON_CAL + '</button>'
       + '<button class="ico del" type="button" aria-label="امسح التذكير">' + ICON_TRASH + '</button></div>';
     row.querySelector('.q').textContent = r.phrase;
     const when = [r.date ? arabicDay(r.date) : '', r.iso ? arabicClock(r.iso) : ''].filter(Boolean).join(' · ');
@@ -2557,6 +2580,8 @@ function fireNotification(r) {
     lang: 'ar',
     tag: r.id,
     renotify: true,
+    vibrate: [200, 100, 200],
+    requireInteraction: true,
   };
   try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
   try {
@@ -2631,6 +2656,27 @@ function renderSun() {
 
 /* ---------------- install, offline, share-in ---------------- */
 
+// Android only: the SET_ALARM intent opens the clock app with the alarm
+// pre-filled at the resolved hour and minute. If no app takes it, Chrome
+// follows browser_fallback_url back to this page with ?noalarm=1, and the
+// page says so and points at the calendar file instead of failing silently.
+function alarmUrl(local) {
+  const hm = /T(\d{2}):(\d{2})/.exec(local || '');
+  if (!hm) return '';
+  const H = Number(hm[1]);
+  const M = Number(hm[2]);
+  const message = encodeURIComponent((input.value || '').trim().slice(0, 90) || 'وقت');
+  const fallback = encodeURIComponent(location.origin + location.pathname + '?noalarm=1');
+  return 'intent:#Intent'
+    + ';action=android.intent.action.SET_ALARM'
+    + ';i.android.intent.extra.alarm.HOUR=' + H
+    + ';i.android.intent.extra.alarm.MINUTES=' + M
+    + ';S.android.intent.extra.alarm.MESSAGE=' + message
+    + ';B.android.intent.extra.alarm.SKIP_UI=false'
+    + ';S.browser_fallback_url=' + fallback
+    + ';end';
+}
+
 function safeScroll(el, block) {
   try { el.scrollIntoView({ behavior: 'smooth', block: block || 'nearest' }); } catch (_) {}
 }
@@ -2667,7 +2713,7 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
   if (ios && safari && !standalone()) iosHint.hidden = false;
 })();
 
-function paintNet() { netEl.hidden = navigator.onLine; }
+function paintNet() { netEl.hidden = navigator.onLine !== false; }
 window.addEventListener('online', paintNet);
 window.addEventListener('offline', paintNet);
 
@@ -2689,6 +2735,36 @@ window.addEventListener('offline', paintNet);
       if (!sunSec.hidden) safeScroll(sunSec, 'start');
     }, 350);
   }
+})();
+
+// If the intent never leaves the page, the phone has no app for it: say so.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-alarm]');
+  if (!a) return;
+  const line = document.querySelector('#alarmFallback');
+  if (line) line.hidden = true;
+  setTimeout(() => {
+    if (document.visibilityState === 'visible') {
+      const p = document.querySelector('.alarmnote');
+      if (p) {
+        p.textContent = 'المتصفح مافتحش تطبيق المنبه على الجهاز ده. «ضيفه للتقويم» هو اللي يضمن التذكير.';
+        p.classList.add('loud');
+      }
+    }
+  }, 1500);
+});
+
+(function noAlarmRoute() {
+  let params;
+  try { params = new URLSearchParams(location.search); } catch (_) { return; }
+  if (!params.has('noalarm')) return;
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+  const banner = document.createElement('div');
+  banner.className = 'hint loud';
+  banner.id = 'alarmFallback';
+  banner.textContent = 'الجهاز ده مافتحش تطبيق منبه من المتصفح. التذكير اللي يضمن إنك تفتكر هو «ضيفه للتقويم»، والتطبيق بيفضل يعدّلك بالعداد.';
+  const wrap = document.querySelector('.bar');
+  if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(banner, wrap.nextSibling);
 })();
 
 /* the "فكرني" button on an answer */
@@ -2730,7 +2806,7 @@ input.addEventListener('input', () => { writeState({ input: input.value }); });
   renderSun();
   setInterval(() => { tickReminders(); }, 1000);
   setInterval(renderSun, 60000);
-  paintNet();
+  setTimeout(paintNet, 1500);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     tickClock();
