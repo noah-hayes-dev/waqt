@@ -10,7 +10,7 @@
  * MIT.
  */
 
-export const VERSION = '0.1.4';
+export const VERSION = '0.1.5';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -184,18 +184,20 @@ const CURRENCY = {
 // ambiguous and the phrase names a part of day.
 const PERIOD = {
   'الصبح': 'am',
-  'الفجر': 'dawn',
+  'الفجر': 'fajr',
   'الضهر': 'noon',
   'الظهر': 'noon',
   'العصر': 'asr',
   'المغرب': 'maghrib',
+  'العشا': 'isha',
+  'العشاء': 'isha',
   'الليل': 'pm',
   'بالليل': 'pm',
   // spelled without the article, and the MSA endings people type
   'ضهر': 'noon', 'ظهر': 'noon',
   'صباح': 'am', 'صباحا': 'am', 'الصباح': 'am',
   'مساء': 'pm', 'مساءا': 'pm', 'مسائا': 'pm', 'المسا': 'pm',
-  'ظهرا': 'noon', 'عصرا': 'asr', 'مغربا': 'maghrib', 'فجرا': 'dawn',
+  'ظهرا': 'noon', 'عصرا': 'asr', 'مغربا': 'maghrib', 'فجرا': 'fajr',
   'ليلا': 'pm', 'بالعشا': 'pm',
   // "الليلة" is tonight, not today
   'الليله': 'pm',
@@ -203,6 +205,23 @@ const PERIOD = {
 
 // the hour a part of day stands for when no hour is given
 const PERIOD_HOUR = { dawn: 5, am: 9, noon: 12, asr: 15, maghrib: 18, pm: 19, midnight: 0 };
+
+// Prayer-relative phrases move through the year, so they are computed for a
+// real place rather than answered with a fixed hour. One representative city
+// per timezone in the picker; a timezone with no city here cannot answer them.
+const PLACES = {
+  'Africa/Cairo': { name: 'الإسكندرية', lat: 31.2001, lon: 29.9187 },
+  'Asia/Riyadh': { name: 'الرياض', lat: 24.7136, lon: 46.6753 },
+  'Asia/Dubai': { name: 'دبي', lat: 25.2048, lon: 55.2708 },
+  'Asia/Amman': { name: 'عمّان', lat: 31.9539, lon: 35.9106 },
+  'Africa/Casablanca': { name: 'الدار البيضاء', lat: 33.5731, lon: -7.5898 },
+  'Europe/London': { name: 'لندن', lat: 51.5074, lon: -0.1278 },
+};
+
+// period name -> which solar event answers it
+const SOLAR_PERIODS = {
+  fajr: 'fajr', noon: 'noon', asr: 'asr', maghrib: 'sunset', isha: 'isha',
+};
 
 const ANCHOR = { 'الشهر': 'month', 'الاسبوع': 'week', 'السنه': 'year', 'العام': 'year' };
 
@@ -302,6 +321,59 @@ function readNumber(tokens, i) {
 
 const WEEKDAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH_NAMES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * Solar events for one calendar date at one place, as epoch milliseconds.
+ * Standard NOAA approximation: good to a minute or two, which is well inside
+ * what a reminder needs.
+ *
+ * Angles: sunrise/sunset -0.833 (refraction and the sun's radius), fajr
+ * -19.5 and isha -17.5 (the Egyptian General Authority convention), asr by
+ * the shadow rule (shadow = object + the shadow at noon).
+ */
+export function solarEvents(y, m, d, lat, lon) {
+  const rad = Math.PI / 180;
+  const jdNoon = Date.UTC(y, m - 1, d, 12, 0, 0) / 86400000 + 2440587.5;
+  const n = jdNoon - 2451545 + 0.0008;
+  const Jstar = n - lon / 360;
+  const M = (357.5291 + 0.98560028 * Jstar) % 360;
+  const C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+  const lambda = (M + C + 180 + 102.9372) % 360;
+  const Jtransit = 2451545 + Jstar + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * lambda * rad);
+  const decl = Math.asin(Math.sin(lambda * rad) * Math.sin(23.44 * rad));
+  const declDeg = decl / rad;
+  const toMs = (j) => Math.round((j - 2440587.5) * 86400000);
+  const crossing = (altDeg) => {
+    const cosH = (Math.sin(altDeg * rad) - Math.sin(lat * rad) * Math.sin(decl))
+      / (Math.cos(lat * rad) * Math.cos(decl));
+    if (!(cosH >= -1 && cosH <= 1)) return null; // the sun never gets there today
+    const H = Math.acos(cosH) / rad;
+    return { rise: toMs(Jtransit - H / 360), set: toMs(Jtransit + H / 360) };
+  };
+  const sun = crossing(-0.833);
+  const fajr = crossing(-19.5);
+  const isha = crossing(-17.5);
+  const asrAlt = Math.atan(1 / (1 + Math.tan(Math.abs(lat - declDeg) * rad))) / rad;
+  const asr = crossing(asrAlt);
+  return {
+    noon: toMs(Jtransit),
+    sunrise: sun ? sun.rise : null,
+    sunset: sun ? sun.set : null,
+    fajr: fajr ? fajr.rise : null,
+    isha: isha ? isha.set : null,
+    asr: asr ? asr.set : null,
+  };
+}
+
+function solarFor(date, timezone, period) {
+  const place = PLACES[timezone];
+  const event = SOLAR_PERIODS[period];
+  if (!place || !event) return null;
+  const times = solarEvents(date.y, date.m, date.d, place.lat, place.lon);
+  const ms = times[event];
+  if (ms === null || ms === undefined) return null;
+  return { instant: new Date(ms), place, event };
+}
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -717,16 +789,9 @@ function extractAtoms(tokens) {
     if (tok.type === 'word' && (tok.text === 'بعد' || tok.text === 'قبل') && next && next.type === 'word' && lookupWord(PERIOD, next.text) !== undefined) {
       const per = lookupWord(PERIOD, next.text);
       const before = tok.text === 'قبل';
-      const baseHour = PERIOD_HOUR[per] !== undefined ? PERIOD_HOUR[per] : 18;
-      // "بعد الضهر" is the afternoon, not noon itself; the rest keep their hour
-      const hour = before
-        ? (baseHour + 23) % 24
-        : (per === 'noon' ? PERIOD_HOUR.asr : per === 'dawn' ? baseHour + 1 : baseHour);
       push({
-        type: 'time', H: hour, M: 0, period: per, explicitHour: true, span: [tok.start, next.end],
-        notes: [before
-          ? 'before "' + next.text + '": took the hour before it (' + pad2(hour) + ':00)'
-          : 'after "' + next.text + '": took its usual hour (' + pad2(hour) + ':00)'],
+        type: 'time', H: null, M: 0, period: per, relative: before ? 'before' : 'after',
+        span: [tok.start, next.end],
       }, i, i + 2);
       continue;
     }
@@ -1117,6 +1182,10 @@ const ASSUMPTION_CODES = [
   [/^the weekday resolved to the next/, 'date-weekday-next'],
   [/^the weekday is today/, 'date-weekday-today'],
   [/^no year given/, 'date-year-assumed'],
+  [/^no month given/, 'date-dom-assumed'],
+  [/^"next week" with a weekday/, 'date-week-with-weekday'],
+  [/^counted as calendar/, 'duration-calendar'],
+  [/computed for .* on that date/, 'prayer-computed'],
   [/^"next month"/, 'date-next-month'],
   [/^"last month"/, 'date-last-month'],
   [/^"next week"/, 'date-next-week'],
@@ -1166,14 +1235,45 @@ function buildMatch(atom, resolved, assumptions, confidence, text) {
  * reminder would want and recording every guess it had to make.
  */
 function resolveClock(H, M, period, date, ctx) {
-  const { ref, refInstant, timezone } = ctx;
+  const { ref, refInstant, timezone, relative } = ctx;
   const assumptions = [];
   const isRefDate = (d) => d && d.y === ref.y && d.m === ref.m && d.d === ref.d;
   const at = (d, hh) => zonedToInstant(d.y, d.m, d.d, hh, M, timezone);
   const today = dateOnly(ref.y, ref.m, ref.d);
 
+  if (H === null && SOLAR_PERIODS[period]) {
+    let base = date || today;
+    let solar = solarFor(base, timezone, period);
+    if (!solar && !date) {
+      // the event may only exist on the neighbouring date (polar edges)
+      const alt = addDays(base.y, base.m, base.d, 1);
+      solar = solarFor(alt, timezone, period);
+      if (solar) base = alt;
+    }
+    if (!solar) {
+      // no place for this timezone, or the sun does not reach the angle today
+      return null;
+    }
+    let instant = solar.instant;
+    if (relative === 'before') instant = new Date(instant.getTime() - 60 * 60000);
+    if (!date && relative !== 'before' && instant.getTime() <= refInstant.getTime()) {
+      const next = addDays(base.y, base.m, base.d, 1);
+      const tomorrow = solarFor(next, timezone, period);
+      if (!tomorrow) return null;
+      instant = tomorrow.instant;
+    }
+    const hh = Number(isoWithOffset(instant, timezone).time.slice(0, 2));
+    const mm = Number(isoWithOffset(instant, timezone).time.slice(3, 5));
+    assumptions.push((relative === 'before' ? 'before ' : relative === 'after' ? 'after ' : '')
+      + (period === 'maghrib' ? 'sunset' : period === 'fajr' ? 'dawn' : period === 'isha' ? 'night prayer'
+        : period === 'asr' ? 'afternoon prayer' : 'solar noon')
+      + ' computed for ' + solar.place.name + ' on that date (' + pad2(hh) + ':' + pad2(mm) + ')');
+    return { instant, H: hh, M: mm, assumptions };
+  }
+
   if (H === null) {
-    const hh = PERIOD_HOUR[period] !== undefined ? PERIOD_HOUR[period] : 9;
+    let hh = PERIOD_HOUR[period] !== undefined ? PERIOD_HOUR[period] : 9;
+    if (relative === 'before') hh = (hh + 23) % 24;
     let base = date || today;
     let instant = at(base, hh);
     if (!date && instant.getTime() <= refInstant.getTime()) {
@@ -1340,7 +1440,13 @@ export function parse(text, options = {}) {
       i++;
       continue;
     }
-    // "الليلة بعد المغرب": a bare part of day then a clock time is one moment
+    // "الليلة بعد المغرب": two parts of day in a row are one moment
+    if (adjacent && a.type === 'time' && a.H === null && b.type === 'time' && b.H === null) {
+      merged.push({ ...b, span: [a.span[0], b.span[1]] });
+      i++;
+      continue;
+    }
+    // "الليلة الساعة ٩": a bare part of day then a clock time is one moment
     if (adjacent && a.type === 'time' && a.H === null && b.type === 'time' && b.H !== null) {
       merged.push({ ...b, period: b.period || a.period, span: [a.span[0], b.span[1]] });
       i++;
@@ -1379,7 +1485,8 @@ export function parse(text, options = {}) {
     if (atom.type === 'datetime') {
       const date = resolveDate(atom.date, ref, assumptions);
       if (!date) continue;
-      const clock = resolveClock(atom.time.H, atom.time.M || 0, atom.time.period, date, { ref, refInstant, timezone });
+      const clock = resolveClock(atom.time.H, atom.time.M || 0, atom.time.period, date, { ref, refInstant, timezone, relative: atom.time.relative });
+      if (!clock) continue;
       if (atom.time.notes) assumptions.push(...atom.time.notes);
       assumptions.push(...clock.assumptions);
       atom.kindOut = 'datetime';
@@ -1401,7 +1508,8 @@ export function parse(text, options = {}) {
     }
 
     if (atom.type === 'time') {
-      const clock = resolveClock(atom.H, atom.M || 0, atom.period, null, { ref, refInstant, timezone });
+      const clock = resolveClock(atom.H, atom.M || 0, atom.period, null, { ref, refInstant, timezone, relative: atom.relative });
+      if (!clock) continue;
       if (atom.notes) assumptions.push(...atom.notes);
       assumptions.push(...clock.assumptions);
       atom.kindOut = 'datetime';
