@@ -10,7 +10,7 @@
  * MIT.
  */
 
-export const VERSION = '0.1.5';
+export const VERSION = '0.2.0';
 
 /* ------------------------------------------------------------------ *
  * 1. Normalisation
@@ -209,7 +209,7 @@ const PERIOD_HOUR = { dawn: 5, am: 9, noon: 12, asr: 15, maghrib: 18, pm: 19, mi
 // Prayer-relative phrases move through the year, so they are computed for a
 // real place rather than answered with a fixed hour. One representative city
 // per timezone in the picker; a timezone with no city here cannot answer them.
-const PLACES = {
+export const PLACES = {
   'Africa/Cairo': { name: 'الإسكندرية', lat: 31.2001, lon: 29.9187 },
   'Asia/Riyadh': { name: 'الرياض', lat: 24.7136, lon: 46.6753 },
   'Asia/Dubai': { name: 'دبي', lat: 25.2048, lon: 55.2708 },
@@ -365,7 +365,7 @@ export function solarEvents(y, m, d, lat, lon) {
   };
 }
 
-function solarFor(date, timezone, period) {
+export function solarFor(date, timezone, period) {
   const place = PLACES[timezone];
   const event = SOLAR_PERIODS[period];
   if (!place || !event) return null;
@@ -419,7 +419,7 @@ export function zonedToInstant(y, m, d, H, M, timeZone) {
   return new Date(guess);
 }
 
-function isoWithOffset(instant, timeZone) {
+export function isoWithOffset(instant, timeZone) {
   const off = tzOffsetMinutes(instant, timeZone);
   const sign = off >= 0 ? '+' : '-';
   const abs = Math.abs(off);
@@ -1655,4 +1655,4 @@ function humanDuration(minutes) {
   return y + ' year' + (y === 1 ? '' : 's');
 }
 
-export default { parse, parseOne, normalize, zonedToInstant, VERSION };
+export default { parse, parseOne, normalize, zonedToInstant, solarFor, isoWithOffset, PLACES, VERSION };
