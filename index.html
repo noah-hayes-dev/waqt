@@ -156,7 +156,7 @@
     <span class="spacer"></span>
     <button id="cityBtn" class="chipbtn" type="button"><span id="cityName">الإسكندرية</span></button>
     <button id="langBtn" class="chipbtn icon" type="button" aria-label="Language">EN</button>
-    <button id="install" class="chipbtn icon" type="button" aria-label="Install" hidden>⤓</button>
+    <button id="install" class="chipbtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;vertical-align:-2px;margin-inline-end:6px"><path d="M12 4v10M8 11l4 4 4-4M5 19h14"/></svg><span id="installLabel">ثبّت</span></button>
   </div>
 
   <section class="hero">
@@ -424,14 +424,7 @@ function renderTimes() {
     row.type = 'button';
     row.className = 'row' + (next && next.today && next.key === pr.key ? ' next' : '') + (ms && ms <= now ? ' past' : '');
     row.innerHTML = '<span class="nm"></span><span class="tm"></span>';
-    const nm = row.querySelector('.nm');
-    nm.textContent = pick(pr);
-    if (lang === 'ar') {
-      const en = document.createElement('span');
-      en.className = 'en';
-      en.textContent = pr.en;
-      nm.appendChild(en);
-    }
+    row.querySelector('.nm').textContent = pick(pr);
     row.querySelector('.tm').textContent = ms ? clock12(ms, city.tz) : '—';
     row.addEventListener('click', () => {
       input.value = (lang === 'ar' ? 'الساعة ' : 'at ') + (ms ? clock12(ms, city.tz) : '');
@@ -474,6 +467,7 @@ function refreshAll() {
   el('parseLabel').textContent = t().parseLabel;
   micBtn.textContent = t().mic;
   footOffline.textContent = t().offline;
+  el('installLabel').textContent = lang === 'ar' ? 'ثبّت' : 'Install';
   remNote.textContent = t().remNote;
   cityTitle.textContent = t().city;
   citySearch.placeholder = t().search;
