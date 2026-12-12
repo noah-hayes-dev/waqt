@@ -137,7 +137,7 @@ node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 
 67 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
 
-`index.html` carries the same engine as `waqt.mjs`. After editing the engine, run `node tools/sync-page.mjs` to copy it into the page, and `node tools/sync-page.mjs --check` to confirm the two have not drifted apart.
+`index.html` carries the same engine as `waqt.mjs`, so a change to the engine has to be copied into the page as well; the page code that follows the engine in that file is the demo itself.
 
 ## License
 
