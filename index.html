@@ -2121,7 +2121,11 @@ function run() {
   }
 
   if (!out.matches.length) {
-    results.innerHTML = `<div class="none">${document.getElementById('i-search').innerHTML}مفيش وقت أو تاريخ في الجملة دي.<br>المحرك بيرجع فاضي بدل ما يخمّن.</div>`;
+    const prayer = /المغرب|الفجر|العصر|العشاء|الضهر|الظهر/.test(text);
+    const unknownPlace = prayer && !PLACES[tzSel.value];
+    results.innerHTML = unknownPlace
+      ? `<div class="none">${document.getElementById('i-search').innerHTML}الفجر والضهر والعصر والمغرب والعشاء بيتحسبوا من الشمس لمكان معروف، والمنطقة الزمنية اللي مختارة مفيهاش مدينة نعرفها.<br>اختار القاهرة أو الرياض أو دبي أو عمّان أو الدار البيضاء أو لندن، وإحنا نحسبها.</div>`
+      : `<div class="none">${document.getElementById('i-search').innerHTML}مفيش وقت أو تاريخ في الجملة دي.<br>المحرك بيرجع فاضي بدل ما يخمّن.</div>`;
     jsonOut.textContent = JSON.stringify(out, null, 2);
     return;
   }
