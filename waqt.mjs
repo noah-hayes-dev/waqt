@@ -331,7 +331,12 @@ const MONTH_NAMES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 
  * -19.5 and isha -17.5 (the Egyptian General Authority convention), asr by
  * the shadow rule (shadow = object + the shadow at noon).
  */
-export function solarEvents(y, m, d, lat, lon) {
+export function solarEvents(y, m, d, lat, lon, method) {
+  const opts = method || {};
+  const fajrAngle = opts.fajrAngle === undefined ? -19.5 : -opts.fajrAngle;
+  const ishaAngle = opts.ishaAngle === undefined ? -17.5 : -opts.ishaAngle;
+  const ishaInterval = opts.ishaInterval === undefined ? null : opts.ishaInterval;
+  const asrFactor = opts.asrFactor === undefined ? 1 : opts.asrFactor;
   const rad = Math.PI / 180;
   const jdNoon = Date.UTC(y, m - 1, d, 12, 0, 0) / 86400000 + 2440587.5;
   const n = jdNoon - 2451545 + 0.0008;
@@ -351,21 +356,42 @@ export function solarEvents(y, m, d, lat, lon) {
     return { rise: toMs(Jtransit - H / 360), set: toMs(Jtransit + H / 360) };
   };
   const sun = crossing(-0.833);
-  const fajr = crossing(-19.5);
-  const isha = crossing(-17.5);
-  const asrAlt = Math.atan(1 / (1 + Math.tan(Math.abs(lat - declDeg) * rad))) / rad;
+  const fajr = crossing(fajrAngle);
+  const isha = crossing(ishaAngle);
+  const asrAlt = Math.atan(1 / (asrFactor + Math.tan(Math.abs(lat - declDeg) * rad))) / rad;
   const asr = crossing(asrAlt);
+  const sunsetMs = sun ? sun.set : null;
+  const ishaMs = ishaInterval !== null
+    ? (sunsetMs === null ? null : sunsetMs + ishaInterval * 60000)
+    : (isha ? isha.set : null);
   return {
     noon: toMs(Jtransit),
     sunrise: sun ? sun.rise : null,
-    sunset: sun ? sun.set : null,
+    sunset: sunsetMs,
     fajr: fajr ? fajr.rise : null,
-    isha: isha ? isha.set : null,
+    isha: ishaMs,
     asr: asr ? asr.set : null,
   };
 }
 
-export function solarFor(date, timezone, period) {
+/**
+ * The five prayers for a place, in one call. `place` is { lat, lon } and
+ * `method` is { fajrAngle, ishaAngle | ishaInterval, asrFactor }; the defaults
+ * are the Egyptian General Authority convention the parser already used.
+ */
+export function prayerTimes(date, place, method) {
+  const t = solarEvents(date.y, date.m, date.d, place.lat, place.lon, method);
+  return {
+    fajr: t.fajr,
+    sunrise: t.sunrise,
+    dhuhr: t.noon,
+    asr: t.asr,
+    maghrib: t.sunset,
+    isha: t.isha,
+  };
+}
+
+function solarFor(date, timezone, period) {
   const place = PLACES[timezone];
   const event = SOLAR_PERIODS[period];
   if (!place || !event) return null;
@@ -1082,9 +1108,18 @@ function resolveDate(atom, ref, notes) {
       notes.push('"last ' + WEEKDAY_NAMES_EN[atom.weekday] + '" taken as the previous one');
       return addDays(ref.y, ref.m, ref.d, delta);
     }
+    if (atom.weekNote) {
+      // "الأسبوع الجاي يوم الحد" is that weekday in next week, and the week
+      // starts on Saturday: find this week's Saturday, then the weekday after
+      // the next one.
+      const WEEK_START = 6; // Saturday
+      const intoThisWeek = (todayWd - WEEK_START + 7) % 7;
+      delta = (7 - intoThisWeek) + ((atom.weekday - WEEK_START + 7) % 7);
+      notes.push('"next week" with a weekday: took ' + WEEKDAY_NAMES_EN[atom.weekday] + ' of next week');
+      return addDays(ref.y, ref.m, ref.d, delta);
+    }
     const forward = atom.qualifier && ['الجاي', 'الجايه', 'القادم', 'القادمه'].includes(atom.qualifier);
     if (forward && delta === 0) delta = 7;
-    if (atom.weekNote) notes.push('"next week" with a weekday: took the coming ' + WEEKDAY_NAMES_EN[atom.weekday]);
     if (delta === 0) notes.push('the weekday is today: used today');
     else notes.push('the weekday resolved to the next ' + WEEKDAY_NAMES_EN[atom.weekday]);
     return addDays(ref.y, ref.m, ref.d, delta);
@@ -1173,6 +1208,10 @@ function applyPeriod(H, M, period, notes) {
 const ASSUMPTION_CODES = [
   [/^hour \d+ could be morning or evening: took the next one/, 'hour-ambiguous-next'],
   [/^hour \d+ could be morning or evening: assumed morning/, 'hour-ambiguous-morning'],
+  [/^hour \d+ could be morning or evening: a meeting reads as evening/, 'hour-ambiguous-evening'],
+  [/^before you sleep/, 'soft-before-sleep'],
+  [/^after you wake/, 'soft-after-wake'],
+  [/^early morning/, 'soft-early-morning'],
   [/^both readings have already passed/, 'hour-ambiguous-past'],
   [/^that time has already passed today$/, 'time-passed-today'],
   [/^that time already passed today: took tomorrow/, 'time-passed-tomorrow'],
@@ -1322,11 +1361,17 @@ function resolveClock(H, M, period, date, ctx) {
   const am = H === 12 ? 12 : H;
   const pm = H === 12 ? 12 : H + 12;
 
-  // a future date with an ambiguous hour: the morning reading is the safer one
+  // a future date with an ambiguous hour. A meeting verb ("قابلني", "ميعاد")
+  // means the afternoon or evening reading; anything else takes the morning.
   if (date && !isRefDate(date)) {
-    const instant = at(date, am);
-    assumptions.push('hour ' + H + ' could be morning or evening: assumed morning (' + pad2(am) + ':' + pad2(M) + '). Say "' + H + ' بالليل" for evening.');
-    return { instant, H: am, M, assumptions };
+    const evening = !!(ctx && ctx.evening);
+    const hh = evening && pm <= 23 ? pm : am;
+    if (evening) {
+      assumptions.push('hour ' + H + ' could be morning or evening: a meeting reads as evening, took ' + pad2(hh) + ':' + pad2(M));
+    } else {
+      assumptions.push('hour ' + H + ' could be morning or evening: assumed morning (' + pad2(am) + ':' + pad2(M) + '). Say "' + H + ' بالليل" for evening.');
+    }
+    return { instant: at(date, hh), H: hh, M, assumptions };
   }
 
   const base = date || today;
@@ -1485,7 +1530,7 @@ export function parse(text, options = {}) {
     if (atom.type === 'datetime') {
       const date = resolveDate(atom.date, ref, assumptions);
       if (!date) continue;
-      const clock = resolveClock(atom.time.H, atom.time.M || 0, atom.time.period, date, { ref, refInstant, timezone, relative: atom.time.relative });
+      const clock = resolveClock(atom.time.H, atom.time.M || 0, atom.time.period, date, { ref, refInstant, timezone, evening: eveningNear(norm.text, atom.time.span[0]), relative: atom.time.relative });
       if (!clock) continue;
       if (atom.time.notes) assumptions.push(...atom.time.notes);
       assumptions.push(...clock.assumptions);
@@ -1508,7 +1553,7 @@ export function parse(text, options = {}) {
     }
 
     if (atom.type === 'time') {
-      const clock = resolveClock(atom.H, atom.M || 0, atom.period, null, { ref, refInstant, timezone, relative: atom.relative });
+      const clock = resolveClock(atom.H, atom.M || 0, atom.period, null, { ref, refInstant, timezone, evening: eveningNear(norm.text, atom.span[0]), relative: atom.relative });
       if (!clock) continue;
       if (atom.notes) assumptions.push(...atom.notes);
       assumptions.push(...clock.assumptions);
@@ -1581,7 +1626,7 @@ export function parse(text, options = {}) {
           const delta = (atom.weekday - weekdayOf(ref.y, ref.m, ref.d) + 7) % 7;
           baseDate = addDays(ref.y, ref.m, ref.d, delta);
         }
-        const clock = resolveClock(t.H, t.M || 0, t.period, baseDate, { ref, refInstant, timezone });
+        const clock = resolveClock(t.H, t.M || 0, t.period, baseDate, { ref, refInstant, timezone, evening: eveningNear(norm.text, t.span[0]) });
         assumptions.push(...clock.assumptions);
         resolved.time = pad2(clock.H) + ':' + pad2(clock.M);
         resolved.first = isoWithOffset(clock.instant, timezone).iso;
@@ -1621,6 +1666,24 @@ export function parse(text, options = {}) {
     }
   }
 
+  // "قبل ما أنام" and its family carry no clock at all. They are the sentences
+  // a reminder app exists for, so they resolve to the hour people mean, and
+  // the assumption says which hour that was.
+  if (!matches.length) {
+    const soft = softPhrase(norm.text);
+    if (soft) {
+      const base = addDays(ref.y, ref.m, ref.d, soft.dayOff);
+      const instant = zonedToInstant(base.y, base.m, base.d, soft.H, 0, timezone);
+      matches.push(buildMatch(
+        { span: [0, text.length], kindOut: 'datetime' },
+        isoWithOffset(instant, timezone),
+        [soft.note],
+        0.55,
+        text
+      ));
+    }
+  }
+
   const assumed = matches.some((m) => m.certainty === 'assumed');
   return {
     engine: 'waqt ' + VERSION,
@@ -1642,6 +1705,29 @@ export function parseOne(text, options) {
   return out.matches.length ? out.matches[0] : null;
 }
 
+const EVENING_VERB = /(قابلني|نتقابل|اتقابل|هقابل|ميعاد|موعد|اجتماع|مكالمه|كلمني|اشوفك|هشوفك|مقابله)/;
+
+// The verb that governs a clock time is the one in its own clause, so only the
+// text just before the time is consulted. "الاجتماع ... الساعة ١٠ الصبح، وكمان
+// فكرني بعد بكرة الساعة ٦" must not read the second time as an evening meeting.
+function eveningNear(normalized, at) {
+  return EVENING_VERB.test(normalized.slice(Math.max(0, at - 30), at));
+}
+
+function softPhrase(normalized) {
+  const has = (re) => re.test(normalized);
+  if (has(/قبل ما (انام|نام|ننام)/)) {
+    return { H: 23, dayOff: 0, note: 'before you sleep: assumed 23:00 tonight' };
+  }
+  if (has(/بعد ما (اصحي|اصحى|نصحى|اصحا)/)) {
+    return { H: 7, dayOff: 1, note: 'after you wake: assumed 07:00 tomorrow' };
+  }
+  if (has(/(الصبح|صباحا) بدري|بدري (الصبح|صباحا)/)) {
+    return { H: 6, dayOff: 1, note: 'early morning: assumed 06:00' };
+  }
+  return null;
+}
+
 function humanDuration(minutes) {
   if (minutes < 60) return minutes + (minutes === 1 ? ' minute' : ' minutes');
   const h = Math.floor(minutes / 60);
@@ -1655,4 +1741,4 @@ function humanDuration(minutes) {
   return y + ' year' + (y === 1 ? '' : 's');
 }
 
-export default { parse, parseOne, normalize, zonedToInstant, solarFor, isoWithOffset, PLACES, VERSION };
+export default { parse, parseOne, normalize, zonedToInstant, solarFor, solarEvents, prayerTimes, isoWithOffset, PLACES, VERSION };

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>وقت - waqt</title>
-<meta name="description" content="اكتب الجملة زي ما بتقولها، ووقت يحوّلها لوقت بالظبط، ويقولك الفرض اللي افترضه، ويفكّرك في المعاد. بيشتغل من غير إنترنت.">
-<meta name="theme-color" content="#0b6b58">
+<title>وقت</title>
+<meta name="description" content="مواقيت الصلاة لمدينتك، والوقت اللي بتحتاجه من الجملة اللي بتقولها. بيشتغل من غير إنترنت.">
+<meta name="theme-color" content="#0f1417">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="وقت">
@@ -16,15 +16,15 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
   :root {
-    --ink: #101418;
-    --muted: #5a636e;
-    --line: #dfe4ea;
-    --bg: #f6f7f9;
+    --ink: #10161a;
+    --muted: #6b7780;
+    --line: #e6e9ec;
+    --bg: #fbfbfa;
     --card: #ffffff;
     --accent: #0b6b58;
-    --accent-soft: #e4f3ef;
-    --warn: #8a5300;
-    --warn-soft: #fdf2dd;
+    --accent-soft: #eaf3f0;
+    --danger: #b3261e;
+    --danger-soft: #fdf1f0;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -32,439 +32,482 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-family: "Noto Naskh Arabic", "Segoe UI", "Tahoma", "Helvetica Neue", Arial, sans-serif;
-    font-size: 19px;
-    line-height: 1.6;
+    font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, "Helvetica Neue", Arial, sans-serif;
+    font-size: 18px;
+    line-height: 1.55;
     -webkit-text-size-adjust: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
   }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 26px 16px 56px; }
-  header { margin-bottom: 18px; }
-  .mark { display: flex; align-items: center; gap: 10px; font-size: 40px; font-weight: 700; }
-  .mark svg { width: 40px; height: 40px; color: var(--accent); flex: none; }
-  .tag { margin: 6px 0 0; color: var(--muted); font-size: 19px; }
-
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
-  textarea {
-    width: 100%; min-height: 118px; resize: none; padding: 16px 18px;
-    border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink);
-    font: inherit; font-size: 26px; line-height: 1.65;
-  }
-  textarea:focus, select:focus { outline: 3px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-  .tools { display: flex; gap: 10px; margin-top: 12px; }
-  button { font: inherit; cursor: pointer; }
-  .mic, .ghost {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 60px; padding: 0 20px; border-radius: 14px; font-size: 20px; font-weight: 600;
-    border: 2px solid var(--line); background: #fff; color: var(--ink);
-  }
-  .mic { background: var(--accent); border-color: var(--accent); color: #fff; flex: 1; }
-  .mic svg, .ghost svg { width: 26px; height: 26px; flex: none; }
-  .mic.on { background: #b3261e; border-color: #b3261e; }
-  .mic[hidden] { display: none; }
-  .ghost { flex: none; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
-  .chips .lead { color: var(--muted); font-size: 17px; display: inline-flex; align-items: center; gap: 6px; }
-  .chips .lead svg { width: 20px; height: 20px; }
-  .chip {
-    border: 1px solid var(--line); background: #fff; color: var(--ink);
-    border-radius: 999px; padding: 10px 16px; font-size: 17px;
-  }
-  .chip:hover { border-color: var(--accent); color: var(--accent); }
-
-  .big { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px; margin-top: 16px; text-align: center; }
-  .big .said { font-size: 21px; color: var(--muted); margin: 0 0 6px; }
-  .big .time { direction: ltr; font-size: 76px; line-height: 1.05; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
-  .big .time .num { unicode-bidi: isolate; }
-  .big .time .ampm { font-size: 34px; font-weight: 600; unicode-bidi: isolate; }
-  .big .day { font-size: 30px; font-weight: 600; margin-top: 6px; }
-  .big .extra { font-size: 30px; font-weight: 700; color: var(--accent); }
-  .big .iso { font-family: var(--mono); font-size: 14px; color: var(--muted); direction: ltr; margin-top: 8px; }
-  .note { display: flex; gap: 10px; align-items: flex-start; text-align: right; background: var(--warn-soft); color: var(--warn); border-radius: 12px; padding: 12px 14px; margin-top: 16px; font-size: 18px; }
-  .note.ok { background: var(--accent-soft); color: var(--accent); }
-  .note svg { width: 26px; height: 26px; flex: none; margin-top: 2px; }
-  .note ul { margin: 0; padding: 0; list-style: none; }
-  .note li + li { margin-top: 4px; }
-  .copy { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 22px; border-radius: 14px; border: 2px solid var(--accent); background: #fff; color: var(--accent); font-size: 19px; font-weight: 600; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  .note.loud { border: 2px solid #b45309; background: #fff7ed; }
-  .note.loud ul { font-weight: 600; }
-  .note .ask { margin: 8px 0 0; font-size: 17px; color: #7c2d12; }
-  .copy.alt { border-color: #b45309; color: #7c2d12; }
-  .copy.ics { border-color: var(--ink); color: var(--ink); }
-  .copy svg { width: 24px; height: 24px; }
-  .none { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 20px; margin-top: 16px; text-align: center; color: var(--muted); font-size: 21px; }
-  .none svg { width: 46px; height: 46px; color: var(--muted); display: block; margin: 0 auto 8px; }
-
-  details { margin-top: 26px; }
-  summary { cursor: pointer; font-size: 17px; color: var(--muted); }
-  .row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
-  .row > div { flex: 1 1 200px; }
-  .row label { display: block; font-size: 15px; color: var(--muted); margin-bottom: 4px; }
-  select { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 17px; color: var(--ink); }
-  .ref { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 12px; direction: ltr; text-align: right; }
-  pre { background: #0f1419; color: #d7e2ea; border-radius: 12px; padding: 14px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; direction: ltr; text-align: left; margin-top: 10px; }
-  footer { color: var(--muted); font-size: 16px; margin-top: 30px; border-top: 1px solid var(--line); padding-top: 16px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-inline-end: 8px; }
-  bdi { unicode-bidi: isolate; }
-
-  /* ---------- app chrome ---------- */
-  body { padding-bottom: env(safe-area-inset-bottom); }
   .wrap {
-    padding-top: max(26px, env(safe-area-inset-top));
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
+    max-width: 560px; margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left));
   }
-  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -4px 0 16px; }
-  .nowpill {
-    display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line);
-    border-radius: 999px; padding: 8px 14px; font-size: 17px;
+  button { font: inherit; cursor: pointer; color: inherit; }
+
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.01em; }
+  .top .spacer { flex: 1; }
+  .chipbtn {
+    border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    padding: 8px 14px; font-size: 15px; min-height: 40px;
   }
-  .nowpill svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
-  .nowpill b { font-variant-numeric: tabular-nums; }
-  .nowpill .where { color: var(--muted); font-size: 15px; }
-  .install {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px;
-    border-radius: 999px; background: var(--accent); border: 2px solid var(--accent);
-    color: #fff; font-size: 17px; font-weight: 600;
+  .chipbtn.icon { padding: 8px 11px; }
+
+  /* the hero: the next prayer, nothing in front of it */
+  .hero { text-align: center; padding: 10px 0 22px; }
+  .hero .label { color: var(--muted); font-size: 15px; letter-spacing: 0.02em; }
+  .hero .name { font-size: 34px; font-weight: 700; margin-top: 2px; }
+  .hero .time { font-size: 62px; line-height: 1.05; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .hero .count { font-size: 19px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .hero .actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 18px; border-radius: 12px; font-size: 17px; font-weight: 600;
+    border: 1px solid var(--line); background: var(--card); text-decoration: none;
   }
-  .install svg { width: 20px; height: 20px; }
-  .net {
-    display: inline-flex; align-items: center; gap: 6px; background: var(--warn-soft); color: var(--warn);
-    border: 1px solid #e8d5ab; border-radius: 999px; padding: 8px 14px; font-size: 16px;
+  .btn.solid { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn svg { width: 20px; height: 20px; }
+
+  /* the five times */
+  .times { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 16px; width: 100%; border: 0; background: none; text-align: start; min-height: 54px;
   }
-  .net svg { width: 18px; height: 18px; }
-  .hint {
-    background: var(--accent-soft); border: 1px solid #bfe3d9; border-radius: 14px;
-    padding: 12px 14px; font-size: 16px; color: #0b4d40; margin: 0 0 16px;
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .nm { font-size: 18px; }
+  .row .en { color: var(--muted); font-size: 14px; margin-inline-start: 8px; }
+  .row .tm { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .row.next { background: var(--accent-soft); }
+  .row.next .nm, .row.next .tm { color: var(--accent); font-weight: 700; }
+  .row.past .nm, .row.past .tm { color: var(--muted); }
+  .note { color: var(--muted); font-size: 14px; margin: 10px 2px 0; }
+
+  /* the parser, underneath */
+  .parse { margin-top: 26px; }
+  .parse h2 { font-size: 15px; color: var(--muted); font-weight: 400; margin: 0 0 8px 2px; }
+  textarea {
+    width: 100%; min-height: 76px; resize: none; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink);
+    font: inherit; font-size: 20px; line-height: 1.5;
   }
-  h2.sec { font-size: 21px; margin: 30px 0 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  h2.sec svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
-  h2.sec .sub { font-size: 15px; font-weight: 400; color: var(--muted); }
-  .empty { color: var(--muted); font-size: 16px; margin: 8px 0 0; line-height: 1.55; }
-  .rem { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px; margin-bottom: 10px; }
-  .rem .txt { flex: 1; min-width: 0; cursor: pointer; }
-  .rem .q { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
-  .rem .when { color: var(--muted); font-size: 16px; margin-top: 2px; }
-  .rem .cd { font-size: 18px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; margin-top: 4px; }
-  .rem.due { border: 2px solid #b3261e; background: #fff5f4; }
-  .rem.due .cd { color: #b3261e; }
-  .rem.past { background: #f6f7f9; }
-  .rem.past .cd { color: var(--muted); }
-  .rem .act { flex: none; display: flex; flex-direction: column; gap: 8px; }
-  .rem .ico {
-    min-height: 46px; min-width: 46px; border-radius: 12px; border: 1px solid var(--line);
-    background: #fff; display: inline-flex; align-items: center; justify-content: center;
+  textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .rowbtns { display: flex; gap: 10px; margin-top: 10px; }
+  .rowbtns .btn { flex: 1; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .ex {
+    border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    padding: 9px 14px; font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .rem .ico svg { width: 20px; height: 20px; }
-  .rem .ico.cal { color: var(--ink); }
-  .rem .ico.del { color: #b3261e; }
-  .sun { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
-  .sunrow {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
-    border: 0; background: none; padding: 14px 16px; font: inherit; color: inherit; text-align: right; min-height: 58px;
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 12px; }
+  .said { color: var(--muted); font-size: 16px; margin: 0 0 6px; }
+  .big { font-size: 34px; font-weight: 700; color: var(--accent); direction: ltr; text-align: center; font-variant-numeric: tabular-nums; }
+  .big.small { font-size: 24px; }
+  .sub { text-align: center; font-size: 18px; }
+  .iso { font-family: var(--mono); font-size: 12px; color: var(--muted); direction: ltr; text-align: center; margin-top: 4px; }
+  .assume { background: #fdf7ec; color: #7a4b00; border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-top: 12px; }
+  .assume.ok { background: var(--accent-soft); color: var(--accent); }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .acts .btn { flex: 1 1 auto; font-size: 16px; min-height: 46px; padding: 0 14px; }
+  .empty { color: var(--muted); font-size: 16px; text-align: center; padding: 14px 6px; }
+
+  .rem { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+  .rem .txt { flex: 1; min-width: 0; }
+  .rem .q { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .rem .when { color: var(--muted); font-size: 14px; }
+  .rem .cd { color: var(--accent); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rem.due { border-color: var(--danger); background: var(--danger-soft); }
+  .rem.due .cd { color: var(--danger); }
+  .rem .ico { border: 1px solid var(--line); background: var(--card); border-radius: 10px; min-height: 40px; min-width: 40px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .rem .ico svg { width: 18px; height: 18px; }
+  .rem .ico.del { color: var(--danger); }
+
+  footer { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 13.5px; }
+  footer p { margin: 0 0 6px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-inline-end: 6px; }
+  .dot.off { background: #b3261e; }
+
+  dialog {
+    border: 0; padding: 0; border-radius: 18px; width: min(520px, 92vw); max-height: 80vh;
+    box-shadow: 0 20px 60px rgba(16, 22, 26, 0.22); background: var(--bg); color: var(--ink);
   }
-  .sunrow + .sunrow { border-top: 1px solid var(--line); }
-  .sunrow .nm { font-size: 19px; }
-  .sunrow .tm { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .sunrow.next { background: var(--accent-soft); }
-  .sunrow.next .nm, .sunrow.next .tm { color: var(--accent); font-weight: 700; }
-  .hist { display: flex; flex-wrap: wrap; gap: 8px; }
-  .hist .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  button.remind {
-    margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 22px;
-    border-radius: 14px; border: 2px solid var(--accent); background: var(--accent); color: #fff;
-    font-size: 19px; font-weight: 600;
+  dialog::backdrop { background: rgba(16, 22, 26, 0.42); }
+  .dlg { display: flex; flex-direction: column; max-height: 80vh; }
+  .dlg header { padding: 14px 16px 8px; display: flex; align-items: center; gap: 10px; }
+  .dlg header h3 { margin: 0; font-size: 18px; flex: 1; }
+  .dlg input[type=search] {
+    margin: 0 16px 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    font: inherit; font-size: 16px; background: var(--card); color: var(--ink);
   }
-  button.remind svg { width: 24px; height: 24px; }
-  a.alarm {
-    margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 20px;
-    border-radius: 14px; border: 2px solid var(--ink); background: #fff; color: var(--ink);
-    font-size: 19px; font-weight: 600; text-decoration: none;
-  }
-  a.alarm svg { width: 24px; height: 24px; }
-  .alarmnote { color: var(--muted); font-size: 15px; margin: 10px 0 0; line-height: 1.5; }
-  .alarmnote.loud { color: #b3261e; font-weight: 600; }
-  .rem .ico.alarm { color: var(--ink); text-decoration: none; }
-  .hint.loud { background: #fff5f4; border-color: #f0c3bf; color: #8c1d18; font-weight: 600; }
+  .dlg .list { overflow-y: auto; padding: 0 8px 12px; }
+  .dlg .opt { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 12px; border: 0; background: none; border-radius: 10px; text-align: start; font-size: 16px; }
+  .dlg .opt[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .dlg .opt .country { color: var(--muted); font-size: 14px; }
+  .banner { background: var(--danger-soft); border: 1px solid #f0c3bf; color: #8c1d18; border-radius: 12px; padding: 10px 12px; font-size: 15px; margin-top: 12px; }
+  .banner[hidden] { display: none; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>وقت</span></div>
-    <p class="tag">اكتب الجملة زي ما بتقولها. إحنا نحوّلها لوقت بالظبط، وبنجهّزلك تذكير تحطه في تقويمك.</p>
-  </header>
-
-  <div class="bar">
-    <span class="nowpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>دلوقتي</span><b id="clock">—</b><span class="where" id="clockWhere"></span></span>
-    <button id="install" class="install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 11l4 4 4-4M5 19h14"/></svg><span>ثبّته على جهازك</span></button>
-    <span id="net" class="net" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M8.5 8.9A11 11 0 0 0 3 11.4M15.5 8.9a11 11 0 0 1 3 1.5M6.8 13.2a8 8 0 0 1 2.6-1.3M17.2 13.2a8 8 0 0 0-2.2-1.1M9.8 16.4a4 4 0 0 1 3.6-.5"/></svg><span>بدون إنترنت، شغال</span></span>
+  <div class="top">
+    <span class="brand">وقت</span>
+    <span class="spacer"></span>
+    <button id="cityBtn" class="chipbtn" type="button"><span id="cityName">الإسكندرية</span></button>
+    <button id="langBtn" class="chipbtn icon" type="button" aria-label="Language">EN</button>
+    <button id="install" class="chipbtn icon" type="button" aria-label="Install" hidden>⤓</button>
   </div>
-  <div id="iosHint" class="hint" hidden>ثبّت وقت على الشاشة الرئيسية: دوس على زر المشاركة في سفاري، وبعدها «إضافة إلى الشاشة الرئيسية». بعد كده بيفتح من غير إنترنت زي أي تطبيق.</div>
 
-  <div class="card">
-    <label class="sr" for="input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">اكتب الجملة</label>
-    <textarea id="input" spellcheck="false" placeholder="فكرني بكرة الساعة ٧ ونص"></textarea>
-    <div class="tools">
-      <button id="mic" class="mic" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>اتكلم</span></button>
-      <button id="clear" class="ghost" type="button" aria-label="امسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>امسح</span></button>
+  <section class="hero">
+    <div class="label" id="heroLabel">الصلاة الجاية</div>
+    <div class="name" id="heroName">—</div>
+    <div class="time" id="heroTime">—</div>
+    <div class="count" id="heroCount"></div>
+    <div class="actions">
+      <a id="alarmBtn" class="btn solid" href="#" hidden>المنبه</a>
+      <button id="calBtn" class="btn" type="button">التقويم</button>
     </div>
-    <div class="chips" id="chips"><span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 1 1 4 0v6M13 11V4a2 2 0 1 1 4 0v9M9 11V8a2 2 0 1 0-4 0v7a6 6 0 0 0 6 6h3a6 6 0 0 0 6-6v-3"/></svg>جرّب:</span></div>
-  </div>
-
-  <div id="results"></div>
-
-  <section id="remSec" hidden>
-    <h2 class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg>التذكيرات</h2>
-    <div id="remList"></div>
-    <p class="empty" id="remNote"></p>
+    <div id="alarmNote" class="banner" hidden></div>
   </section>
 
-  <section id="sunSec" hidden>
-    <h2 class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>مواقيت الشمس النهاردة <span class="sub" id="sunWhere"></span></h2>
-    <div class="sun" id="sunList"></div>
-    <p class="empty">محسوبة من الشمس للمدينة المكتوبة، بنفس زوايا المحرك. دوس على أي وقت يتحسب فوق.</p>
+  <section class="times" id="prayerList"></section>
+  <p class="note" id="methodNote"></p>
+
+  <section class="parse">
+    <h2 id="parseLabel">اكتب وقت، وإحنا نحوّله</h2>
+    <label for="input" hidden>اكتب الجملة</label>
+    <textarea id="input" spellcheck="false" rows="2" placeholder="فكرني بكرة الساعة ٧ ونص"></textarea>
+    <div class="rowbtns">
+      <button id="mic" class="btn" type="button" hidden>اتكلم</button>
+    </div>
+    <div id="results"></div>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <section id="remSec" hidden>
+    <div id="remList"></div>
+    <p class="note" id="remNote"></p>
   </section>
 
   <section id="histSec" hidden>
-    <h2 class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>آخر اللي كتبته</h2>
-    <div class="hist" id="histList"></div>
+    <div class="examples" id="histList"></div>
   </section>
 
-  <details>
-    <summary>إعدادات ومعلومات للمطوّرين</summary>
-    <div class="row">
-      <div>
-        <label for="tz">المنطقة الزمنية</label>
-        <select id="tz">
-          <option value="Africa/Cairo" selected>Africa/Cairo - القاهرة</option>
-          <option value="Asia/Riyadh">Asia/Riyadh - الرياض</option>
-          <option value="Asia/Dubai">Asia/Dubai - دبي</option>
-          <option value="Asia/Amman">Asia/Amman - عمّان</option>
-          <option value="Africa/Casablanca">Africa/Casablanca - الدار البيضاء</option>
-          <option value="Europe/London">Europe/London - لندن</option>
-          <option value="UTC">UTC</option>
-        </select>
-      </div>
-      <div>
-        <label for="now">الوقت المرجعي</label>
-        <select id="now">
-          <option value="live" selected>دلوقتي (وقت جهازك)</option>
-          <option value="2026-12-05T16:40:00+02:00">٥ ديسمبر ٢٠٢٦، ٤:٤٠ عصرًا</option>
-          <option value="2026-12-05T09:00:00+02:00">٥ ديسمبر ٢٠٢٦، ٩:٠٠ صباحًا</option>
-        </select>
-      </div>
-    </div>
-    <div class="ref" id="ref"></div>
-    <pre id="json"></pre>
-  </details>
-
   <footer>
-    <p><span class="dot"></span>الكتابة بتتحلل على جهازك: مفيش إنترنت، مفيش رفع، مفيش مفتاح API. زرار «اتكلم» بيستخدم خدمة التعرّف على الصوت بتاعة المتصفح نفسه، وفي كروم الصوت بيتبعت لسيرفر جوجل. المحرك مابيشوفش غير النص اللي بيرجع.</p>
-    <p>لو الجملة تحتمل أكتر من معنى، بنقولك الفرض اللي افترضناه بدل ما نخمّن ونسكت.</p>
-    <p>المحرك ملف واحد بصفر مكتبات، وبيشتغل كمان من التيرمنال.</p>
-    <p>التنبيه بييجي والتطبيق مفتوح. لو قفلت التطبيق، «ضيفه للتقويم» هو اللي يضمن إنه يوصلك، لأن التقويم بيشتغل والتطبيق مقفول. وبيفهم المصري (ومعه شوية خليجي)؛ الفصحى واللهجات التانية لسه مش مغطّية.</p>
-    <p>لقيت جملة اتفهمت غلط؟ <a href="https://github.com/noah-hayes-dev/waqt/issues/new">افتح issue على GitHub</a> وقولنا الجملة والوقت الصح.</p>
+    <p><span class="dot" id="netDot"></span><span id="footOffline">بيشتغل من غير إنترنت. الجملة بتتحلل على جهازك.</span></p>
+    <p id="footMethod"></p>
   </footer>
 </div>
 
-<div hidden id="icons"><span id="i-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17.2v.1"/></svg></span><span id="i-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span><span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span><span id="i-swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l3 3M17 7l-3 3"/></svg></span><span id="i-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span><span id="i-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span id="i-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></span><span id="i-alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L3 5M19 3l2 2"/></svg></span><span id="i-trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></span></div>
+<dialog id="cityDialog">
+  <div class="dlg">
+    <header><h3 id="cityTitle">المدينة</h3><button id="cityClose" class="chipbtn" type="button">×</button></header>
+    <input id="citySearch" type="search" placeholder="دوّر على مدينة">
+    <div class="list" id="cityList"></div>
+  </div>
+</dialog>
+
+<div hidden id="icons">
+  <span id="i-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></span>
+  <span id="i-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span>
+  <span id="i-alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L3 5M19 3l2 2"/></svg></span>
+  <span id="i-trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></span>
+  <span id="i-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg></span>
+</div>
+
 <script type="module">
-/* The engine is not in this file. It lives in waqt.mjs, one copy, imported
-   here and cached by the service worker like everything else. */
-import { parse, parseOne, isoWithOffset, solarFor, PLACES, VERSION } from './waqt.mjs';
+import { parse, isoWithOffset, prayerTimes, VERSION } from './waqt.mjs';
 
-const input = document.getElementById('input');
-const chips = document.getElementById('chips');
-const results = document.getElementById('results');
-const jsonOut = document.getElementById('json');
-const refOut = document.getElementById('ref');
-const tzSel = document.getElementById('tz');
-const nowSel = document.getElementById('now');
-const micBtn = document.getElementById('mic');
-const clearBtn = document.getElementById('clear');
-
-const CODE_AR = {
-  'hour-ambiguous-next': 'الساعة تحتمل الصبح أو بالليل - خدت أقرب وقت جاي',
-  'hour-ambiguous-morning': 'الساعة تحتمل الصبح أو بالليل - افترضت الصبح. لو تقصد بالليل اكتب «بالليل» بعد الساعة',
-  'hour-ambiguous-past': 'القراءتين عدّوا النهاردة - خدت بكرة الصبح',
-  'time-passed-today': 'الوقت ده عدّى النهاردة',
-  'time-passed-tomorrow': 'الوقت ده عدّى النهاردة - خدت بكرة',
-  'part-of-day-default': 'مفيش ساعة محددة - خدت الساعة المعتادة للفترة دي',
-  'date-today': '«النهاردة» محسوبة على الوقت المرجعي',
-  'date-weekday-next': 'اليوم اتحدد كأقرب يوم جاي',
-  'date-weekday-today': 'اليوم ده هو النهاردة',
-  'date-year-assumed': 'مفيش سنة - افترضت أقرب سنة جاية',
-  'date-dom-assumed': 'مفيش شهر - خدت أقرب يوم بالرقم ده',
-  'date-week-with-weekday': '«الأسبوع الجاي» + يوم محدد = أقرب يوم جاي بالاسم ده',
-  'duration-calendar': 'محسوبة بالشهور والسنين من التاريخ المرجعي',
-  'prayer-computed': 'الفترة دي بتتحسب من الشمس للمكان اللي في المنطقة الزمنية المختارة - بتتحرك مع السنة',
-  'date-next-month': '«الشهر الجاي» = نفس اليوم في الشهر الجاي',
-  'date-last-month': '«الشهر اللي فات» = نفس اليوم في الشهر اللي فات',
-  'date-next-week': '«الأسبوع الجاي» = نفس اليوم بعد أسبوع',
-  'date-last-week': '«الأسبوع اللي فات» = نفس اليوم قبل أسبوع',
-  'date-next-year': '«السنة الجاية» = نفس التاريخ السنة الجاية',
-  'date-last-year': '«السنة اللي فاتت» = نفس التاريخ السنة اللي فاتت',
-  'date-weekday-last': 'اليوم ده عدّى - خدت آخر يوم منه',
-  'period-before': '«قبل» = ساعة قبل الفترة دي',
-  'period-after': '«بعد» = الساعة المعتادة للفترة دي',
-  'duration-from-date': 'محسوبة من اليوم اللي اتحدد، بنفس وقت اليوم',
-  'date-end-of-month': '«آخر الشهر» = آخر يوم في الشهر الحالي',
-  'date-start-of-month': '«أول الشهر» = أول يوم في الشهر الجاي',
-  'date-mid-month': '«نص الشهر» = يوم ١٥',
-  'duration-from-now': 'محسوبة من الوقت المرجعي، بنفس وقت اليوم',
-  'vague-interval': 'فترة تقريبية - افترضت ١٥ دقيقة',
-  'vague-now': '«دلوقتي» = الوقت المرجعي',
-  'midnight': '١٢ بالليل = منتصف الليل',
-  'clock-to-the-hour': '«إلا» = قبل الساعة',
-  'hour-ambiguous-switched': 'خدت الوقت التاني اللي انت اخترته',
+/* ---------------------------------------------------------------- text */
+const T = {
+  ar: {
+    dir: 'rtl', lang: 'ar',
+    next: 'الصلاة الجاية', prayer: 'صلاة', in: 'باقي', now: 'دلوقتي',
+    passed: 'عدّت',
+    alarm: 'المنبه', cal: 'التقويم',
+    alarmNote: 'المنبه بيفتح تطبيق المنبه على ساعتك على معاد الصلاة. لو مافتحش، استخدم التقويم.',
+    alarmFailed: 'المتصفح مافتحش تطبيق منبه على الجهاز ده. التقويم هو اللي يضمن إنك تسمعها.',
+    parseLabel: 'اكتب وقت، وإحنا نحوّله',
+    parsePlaceholder: 'فكرني بكرة الساعة ٧ ونص',
+    mic: 'اتكلم', clear: 'امسح',
+    noMatch: 'مش فاهم الجملة دي. جرّب واحدة من دول:',
+    city: 'المدينة', search: 'دوّر على مدينة',
+    offline: 'بيشتغل من غير إنترنت. الجملة بتتحلل على جهازك.',
+    method: 'الحساب',
+    reminder: 'فكرني', saved: 'اتسجّل',
+    copy: 'انسخ', copied: 'اتنسخ',
+    footNote: 'وقت مش بيسجّل حاجة على سيرفر، ومفيش حساب.',
+    remNote: 'التنبيه بييجي والتطبيق مفتوح. اللي يضمن إنه يوصلك والتطبيق مقفول هو التقويم.',
+    examples: ['فكرني بكرة الساعة ٧ ونص', 'بعد المغرب بنص ساعة', 'الخميس الجاي الساعة ١٠'],
+    h: 'ساعة', m: 'دقيقة', d: 'يوم', and: ' و', less: 'أقل من دقيقة',
+    certain: 'الجملة كانت واضحة.', assumeFallback: 'افتراض محسوب على الجملة دي',
+  },
+  en: {
+    dir: 'ltr', lang: 'en',
+    next: 'Next prayer', prayer: 'prayer', in: 'in', now: 'now',
+    passed: 'passed',
+    alarm: 'Alarm', cal: 'Calendar',
+    alarmNote: 'The alarm button opens your phone’s clock app at the prayer time. If it does not open, use the calendar.',
+    alarmFailed: 'This browser did not open a clock app. The calendar is the one that will remind you.',
+    parseLabel: 'Type a time, we resolve it',
+    parsePlaceholder: 'remind me tomorrow at 7:30',
+    mic: 'Speak', clear: 'Clear',
+    noMatch: 'I could not read that. Try one of these:',
+    city: 'City', search: 'Search a city',
+    offline: 'Works offline. The sentence is parsed on your device.',
+    method: 'Calculation',
+    reminder: 'Remind me', saved: 'Saved',
+    copy: 'Copy', copied: 'Copied',
+    footNote: 'Nothing is stored on a server, and there is no account.',
+    remNote: 'The alert arrives while the app is open. The calendar is what reaches you when it is closed.',
+    examples: ['remind me tomorrow at 7:30', 'in 2 hours', 'next thursday at 10'],
+    h: 'h', m: 'min', d: 'd', and: ' ', less: 'under a minute',
+    certain: 'The sentence was unambiguous.', assumeFallback: 'One assumption was needed',
+  },
 };
 
-const EXAMPLES = [
-  'فكرني بكرة الساعة ٧ ونص',
-  'الاجتماع يوم التلات الساعة ١٠ الصبح',
-  'كلمني بعد المغرب',
-  'هوصل الساعة ٧ إلا ربع',
+/* ---------------------------------------------------------------- cities */
+const METHODS = {
+  egyptian: { ar: 'الهيئة المصرية العامة للمساحة', en: 'Egyptian General Authority', fajrAngle: 19.5, ishaAngle: 17.5 },
+  umm_al_qura: { ar: 'أم القرى', en: 'Umm al-Qura', fajrAngle: 18.5, ishaInterval: 90 },
+  diyanet: { ar: 'ديانت (تركيا)', en: 'Diyanet (Turkey)', fajrAngle: 18, ishaAngle: 17 },
+  mwl: { ar: 'رابطة العالم الإسلامي', en: 'Muslim World League', fajrAngle: 18, ishaAngle: 17 },
+};
+
+const CITIES = [
+  { id: 'alexandria', ar: 'الإسكندرية', en: 'Alexandria', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.2001, lon: 29.9187, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'cairo', ar: 'القاهرة', en: 'Cairo', c: { ar: 'مصر', en: 'Egypt' }, lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'giza', ar: 'الجيزة', en: 'Giza', c: { ar: 'مصر', en: 'Egypt' }, lat: 30.0131, lon: 31.2089, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'portsaid', ar: 'بورسعيد', en: 'Port Said', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.2653, lon: 32.3019, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'suez', ar: 'السويس', en: 'Suez', c: { ar: 'مصر', en: 'Egypt' }, lat: 29.9668, lon: 32.5498, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'mansoura', ar: 'المنصورة', en: 'Mansoura', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.0409, lon: 31.3785, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'tanta', ar: 'طنطا', en: 'Tanta', c: { ar: 'مصر', en: 'Egypt' }, lat: 30.7865, lon: 31.0004, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'ismailia', ar: 'الإسماعيلية', en: 'Ismailia', c: { ar: 'مصر', en: 'Egypt' }, lat: 30.6043, lon: 32.2723, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'damanhur', ar: 'دمنهور', en: 'Damanhur', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.0341, lon: 30.4682, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'kafrelsheikh', ar: 'كفر الشيخ', en: 'Kafr el-Sheikh', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.1117, lon: 30.9398, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'damietta', ar: 'دمياط', en: 'Damietta', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.4165, lon: 31.8133, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'zagazig', ar: 'الزقازيق', en: 'Zagazig', c: { ar: 'مصر', en: 'Egypt' }, lat: 30.5877, lon: 31.5020, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'banha', ar: 'بنها', en: 'Banha', c: { ar: 'مصر', en: 'Egypt' }, lat: 30.4660, lon: 31.1837, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'fayoum', ar: 'الفيوم', en: 'Fayoum', c: { ar: 'مصر', en: 'Egypt' }, lat: 29.3084, lon: 30.8428, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'benisuef', ar: 'بني سويف', en: 'Beni Suef', c: { ar: 'مصر', en: 'Egypt' }, lat: 29.0661, lon: 31.0994, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'minya', ar: 'المنيا', en: 'Minya', c: { ar: 'مصر', en: 'Egypt' }, lat: 28.0871, lon: 30.7618, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'asyut', ar: 'أسيوط', en: 'Asyut', c: { ar: 'مصر', en: 'Egypt' }, lat: 27.1783, lon: 31.1859, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'sohag', ar: 'سوهاج', en: 'Sohag', c: { ar: 'مصر', en: 'Egypt' }, lat: 26.5591, lon: 31.6957, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'qena', ar: 'قنا', en: 'Qena', c: { ar: 'مصر', en: 'Egypt' }, lat: 26.1551, lon: 32.7160, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'luxor', ar: 'الأقصر', en: 'Luxor', c: { ar: 'مصر', en: 'Egypt' }, lat: 25.6872, lon: 32.6396, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'aswan', ar: 'أسوان', en: 'Aswan', c: { ar: 'مصر', en: 'Egypt' }, lat: 24.0889, lon: 32.8998, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'hurghada', ar: 'الغردقة', en: 'Hurghada', c: { ar: 'مصر', en: 'Egypt' }, lat: 27.2579, lon: 33.8116, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'sharm', ar: 'شرم الشيخ', en: 'Sharm el-Sheikh', c: { ar: 'مصر', en: 'Egypt' }, lat: 27.9158, lon: 34.3300, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'matruh', ar: 'مرسى مطروح', en: 'Marsa Matruh', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.3543, lon: 27.2373, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'arish', ar: 'العريش', en: 'Arish', c: { ar: 'مصر', en: 'Egypt' }, lat: 31.1316, lon: 33.7984, tz: 'Africa/Cairo', method: 'egyptian' },
+  { id: 'makkah', ar: 'مكة المكرمة', en: 'Makkah', c: { ar: 'السعودية', en: 'Saudi Arabia' }, lat: 21.4225, lon: 39.8262, tz: 'Asia/Riyadh', method: 'umm_al_qura' },
+  { id: 'madinah', ar: 'المدينة المنورة', en: 'Madinah', c: { ar: 'السعودية', en: 'Saudi Arabia' }, lat: 24.4672, lon: 39.6111, tz: 'Asia/Riyadh', method: 'umm_al_qura' },
+  { id: 'riyadh', ar: 'الرياض', en: 'Riyadh', c: { ar: 'السعودية', en: 'Saudi Arabia' }, lat: 24.7136, lon: 46.6753, tz: 'Asia/Riyadh', method: 'umm_al_qura' },
+  { id: 'jeddah', ar: 'جدة', en: 'Jeddah', c: { ar: 'السعودية', en: 'Saudi Arabia' }, lat: 21.4858, lon: 39.1925, tz: 'Asia/Riyadh', method: 'umm_al_qura' },
+  { id: 'dubai', ar: 'دبي', en: 'Dubai', c: { ar: 'الإمارات', en: 'UAE' }, lat: 25.2048, lon: 55.2708, tz: 'Asia/Dubai', method: 'umm_al_qura' },
+  { id: 'abudhabi', ar: 'أبوظبي', en: 'Abu Dhabi', c: { ar: 'الإمارات', en: 'UAE' }, lat: 24.4539, lon: 54.3773, tz: 'Asia/Dubai', method: 'umm_al_qura' },
+  { id: 'doha', ar: 'الدوحة', en: 'Doha', c: { ar: 'قطر', en: 'Qatar' }, lat: 25.2854, lon: 51.5310, tz: 'Asia/Qatar', method: 'umm_al_qura' },
+  { id: 'kuwait', ar: 'الكويت', en: 'Kuwait City', c: { ar: 'الكويت', en: 'Kuwait' }, lat: 29.3759, lon: 47.9774, tz: 'Asia/Kuwait', method: 'umm_al_qura' },
+  { id: 'manama', ar: 'المنامة', en: 'Manama', c: { ar: 'البحرين', en: 'Bahrain' }, lat: 26.2285, lon: 50.5860, tz: 'Asia/Bahrain', method: 'umm_al_qura' },
+  { id: 'muscat', ar: 'مسقط', en: 'Muscat', c: { ar: 'عمان', en: 'Oman' }, lat: 23.5880, lon: 58.3829, tz: 'Asia/Muscat', method: 'umm_al_qura' },
+  { id: 'amman', ar: 'عمّان', en: 'Amman', c: { ar: 'الأردن', en: 'Jordan' }, lat: 31.9539, lon: 35.9106, tz: 'Asia/Amman', method: 'mwl' },
+  { id: 'beirut', ar: 'بيروت', en: 'Beirut', c: { ar: 'لبنان', en: 'Lebanon' }, lat: 33.8938, lon: 35.5018, tz: 'Asia/Beirut', method: 'mwl' },
+  { id: 'baghdad', ar: 'بغداد', en: 'Baghdad', c: { ar: 'العراق', en: 'Iraq' }, lat: 33.3152, lon: 44.3661, tz: 'Asia/Baghdad', method: 'mwl' },
+  { id: 'khartoum', ar: 'الخرطوم', en: 'Khartoum', c: { ar: 'السودان', en: 'Sudan' }, lat: 15.5007, lon: 32.5599, tz: 'Africa/Khartoum', method: 'egyptian' },
+  { id: 'tunis', ar: 'تونس', en: 'Tunis', c: { ar: 'تونس', en: 'Tunisia' }, lat: 36.8065, lon: 10.1815, tz: 'Africa/Tunis', method: 'mwl' },
+  { id: 'algiers', ar: 'الجزائر', en: 'Algiers', c: { ar: 'الجزائر', en: 'Algeria' }, lat: 36.7538, lon: 3.0588, tz: 'Africa/Algiers', method: 'mwl' },
+  { id: 'casablanca', ar: 'الدار البيضاء', en: 'Casablanca', c: { ar: 'المغرب', en: 'Morocco' }, lat: 33.5731, lon: -7.5898, tz: 'Africa/Casablanca', method: 'mwl' },
+  { id: 'istanbul', ar: 'إسطنبول', en: 'Istanbul', c: { ar: 'تركيا', en: 'Turkey' }, lat: 41.0082, lon: 28.9784, tz: 'Europe/Istanbul', method: 'diyanet' },
+  { id: 'london', ar: 'لندن', en: 'London', c: { ar: 'بريطانيا', en: 'UK' }, lat: 51.5074, lon: -0.1278, tz: 'Europe/London', method: 'mwl' },
+  { id: 'paris', ar: 'باريس', en: 'Paris', c: { ar: 'فرنسا', en: 'France' }, lat: 48.8566, lon: 2.3522, tz: 'Europe/Paris', method: 'mwl' },
+  { id: 'berlin', ar: 'برلين', en: 'Berlin', c: { ar: 'ألمانيا', en: 'Germany' }, lat: 52.5200, lon: 13.4050, tz: 'Europe/Berlin', method: 'mwl' },
+  { id: 'newyork', ar: 'نيويورك', en: 'New York', c: { ar: 'أمريكا', en: 'USA' }, lat: 40.7128, lon: -74.0060, tz: 'America/New_York', method: 'mwl' },
+  { id: 'toronto', ar: 'تورونتو', en: 'Toronto', c: { ar: 'كندا', en: 'Canada' }, lat: 43.6532, lon: -79.3832, tz: 'America/Toronto', method: 'mwl' },
 ];
 
-const WD = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
-const MO = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const PRAYERS = [
+  { key: 'fajr', ar: 'الفجر', en: 'Fajr' },
+  { key: 'dhuhr', ar: 'الظهر', en: 'Dhuhr' },
+  { key: 'asr', ar: 'العصر', en: 'Asr' },
+  { key: 'maghrib', ar: 'المغرب', en: 'Maghrib' },
+  { key: 'isha', ar: 'العشاء', en: 'Isha' },
+];
+
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
+const LS = 'waqt.v2';
 
-const ar = (n) => String(n).replace(/[0-9]/g, (d) => AR_D[+d]);
+/* ---------------------------------------------------------------- state */
+function readState() {
+  try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (_) { return {}; }
+}
+function writeState(patch) {
+  const next = Object.assign(readState(), patch);
+  try { localStorage.setItem(LS, JSON.stringify(next)); } catch (_) {}
+  return next;
+}
+let lang = readState().lang === 'en' ? 'en' : 'ar';
+let city = CITIES.find((c) => c.id === readState().city) || CITIES[0];
+const t = () => T[lang];
+const pick = (o) => (o && (o[lang] || o.ar)) || '';
 
-for (const text of EXAMPLES) {
-  const b = document.createElement('button');
-  b.className = 'chip';
-  b.type = 'button';
-  b.textContent = text;
-  b.addEventListener('click', () => { input.value = text; run(); });
-  chips.appendChild(b);
+/* ---------------------------------------------------------------- time */
+function arNum(n) {
+  const s = String(n);
+  return lang === 'ar' ? s.replace(/[0-9]/g, (d) => AR_D[+d]) : s;
+}
+function clock12(ms, tz) {
+  const local = isoWithOffset(new Date(ms), tz).local || '';
+  const hm = /T(\d{2}):(\d{2})/.exec(local);
+  if (!hm) return '—';
+  const H = +hm[1];
+  const h12 = H % 12 === 0 ? 12 : H % 12;
+  const suffix = lang === 'ar' ? (H < 12 ? ' ص' : ' م') : (H < 12 ? ' AM' : ' PM');
+  return arNum(h12) + ':' + arNum(hm[2]) + suffix;
+}
+function todayIn(tz) {
+  const local = isoWithOffset(new Date(), tz).local || '';
+  return { y: +local.slice(0, 4), m: +local.slice(5, 7), d: +local.slice(8, 10) };
+}
+function nextDay(date) {
+  const d = new Date(Date.UTC(date.y, date.m - 1, date.d + 1));
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+}
+function gap(ms) {
+  const mins = Math.round(ms / 60000);
+  if (mins < 1) return t().less;
+  const d = Math.floor(mins / 1440);
+  const h = Math.floor((mins % 1440) / 60);
+  const m = mins % 60;
+  const sep = lang === 'ar' ? ' و' : ' ';
+  const sp = lang === 'ar' ? ' ' : '';
+  if (d) return arNum(d) + sp + (lang === 'ar' ? 'يوم' : 'd') + (h ? sep + arNum(h) + sp + t().h : '');
+  if (h) return arNum(h) + sp + t().h + (m ? sep + arNum(m) + sp + t().m : '');
+  return arNum(m) + sp + t().m;
 }
 
-function referenceNow() {
-  const v = nowSel.value;
-  return v === 'live' ? new Date() : v;
-}
+/* ---------------------------------------------------------------- the screen */
+const el = (id) => document.getElementById(id);
+const heroLabel = el('heroLabel'), heroName = el('heroName'), heroTime = el('heroTime'), heroCount = el('heroCount');
+const prayerList = el('prayerList'), methodNote = el('methodNote'), alarmBtn = el('alarmBtn'), calBtn = el('calBtn');
+const alarmNote = el('alarmNote'), cityName = el('cityName'), langBtn = el('langBtn');
+const input = el('input'), micBtn = el('mic'), results = el('results'), examples = el('examples');
+const remSec = el('remSec'), remList = el('remList'), remNote = el('remNote');
+const histSec = el('histSec'), histList = el('histList');
+const cityDialog = el('cityDialog'), cityList = el('cityList'), citySearch = el('citySearch'), cityTitle = el('cityTitle');
+const installBtn = el('install'), netDot = el('netDot'), footOffline = el('footOffline'), footMethod = el('footMethod');
 
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-}
+let next = null;   // { key, name, ms, today }
 
-function dateParts(ymd) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
-  if (!m) return null;
-  const y = +m[1], mo = +m[2], d = +m[3];
-  const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
-  return { y, mo, d, wd };
-}
-
-function bigBlock(m, idx) {
-  const r = m.resolved || {};
-  const said = `<p class="said">«<bdi>${esc(m.surface)}</bdi>»</p>`;
-  let time = '', day = '', iso = '', extra = '';
-
-  if (m.kind === 'datetime' && r.local) {
-    const dp = dateParts(r.local);
-    const hm = /T(\d{2}):(\d{2})/.exec(r.local);
-    if (hm) {
-      const H = +hm[1];
-      const h12 = H % 12 === 0 ? 12 : H % 12;
-      const ap = H < 12 ? 'ص' : 'م';
-      time = `<div class="time"><span class="num">${ar(h12)}:${ar(hm[2])}</span><span class="ampm"> ${ap}</span></div>`;
-    }
-    if (dp) day = `<div class="day">${WD[dp.wd]} ${ar(dp.d)} ${MO[dp.mo - 1]} ${ar(dp.y)}</div>`;
-    iso = r.iso || '';
-  } else if (m.kind === 'date' && r.date) {
-    const dp = dateParts(r.date);
-    if (dp) day = `<div class="day">${WD[dp.wd]} ${ar(dp.d)} ${MO[dp.mo - 1]} ${ar(dp.y)}</div>`;
-    iso = r.date;
-  } else if (m.kind === 'duration' && r.minutes !== undefined) {
-    const mins = r.minutes;
-    let txt;
-    if (mins < 60) txt = `${ar(mins)} دقيقة`;
-    else if (mins < 1440) {
-      const h = Math.floor(mins / 60), mm = mins % 60;
-      txt = `${ar(h)} ساعة` + (mm ? ` و${ar(mm)} دقيقة` : '');
-    } else {
-      const d = Math.floor(mins / 1440), hh = Math.floor((mins % 1440) / 60);
-      txt = `${ar(d)} يوم` + (hh ? ` و${ar(hh)} ساعة` : '');
-    }
-    extra = `<div class="extra">${txt}</div>`;
-    iso = r.iso || '';
-  } else if (m.kind === 'recurrence') {
-    const bits = [];
-    if (r.frequency) bits.push(r.frequency === 'daily' ? 'كل يوم' : r.frequency === 'weekly' ? 'كل أسبوع' : r.frequency === 'monthly' ? 'كل شهر' : r.frequency);
-    if (r.time) bits.push('الساعة ' + ar(r.time));
-    extra = `<div class="extra">${esc(bits.join(' · '))}</div>`;
-    iso = '';
-  } else if (m.kind === 'amount') {
-    extra = `<div class="extra">${esc(r.value !== undefined ? ar(r.value) : '')} ${esc(r.currency || '')}</div>`;
-    iso = '';
-  } else {
-    extra = `<div class="extra">${esc(r.human || '')}</div>`;
-    iso = r.iso || r.date || '';
+function computeNext() {
+  const now = Date.now();
+  const today = todayIn(city.tz);
+  const p = prayerTimes(today, city, METHODS[city.method]);
+  for (const pr of PRAYERS) {
+    if (p[pr.key] && p[pr.key] > now) return { key: pr.key, ms: p[pr.key], date: today, today: true, times: p };
   }
-
-  const codes = m.assumptionCodes || [];
-  const ambiguousHour = codes.some((c) => c && c.indexOf('hour-ambiguous') === 0);
-  const altTime = ambiguousHour && r.epochMs ? otherReading(r, tzSel.value) : null;
-  const altBtn = altTime
-    ? `<button class="copy alt" type="button" data-alt="${idx}">${ICON_SWAP}<span>الوقت التاني: ${esc(altTime.clock)}</span></button>`
-    : '';
-  const notes = m.assumptions.length
-    ? `<div class="note${ambiguousHour ? ' loud' : ''}">${ICON_WARN}<ul>${m.assumptions.map((a, k) => {
-        const code = codes[k];
-        return `<li>${esc(CODE_AR[code] || 'افتراض محسوب على الجملة دي')}</li>`;
-      }).join('')}</ul>${ambiguousHour ? '<p class="ask">الساعة دي تحتمل الصبح أو بالليل. لو تقصد الوقت التاني، دوس عليه.</p>' : ''}</div>`
-    : `<div class="note ok">${ICON_OK}<span>مفيش افتراض: الجملة كانت واضحة.</span></div>`;
-
-  const copyVal = iso || (r.human || '');
-  const copy = copyVal
-    ? `<button class="copy" type="button" data-copy="${esc(copyVal)}">${ICON_COPY}<span>انسخ</span></button>`
-    : '';
-  const canCalendar = (m.kind === 'datetime' && r.epochMs) || (m.kind === 'date' && r.date);
-  const cal = canCalendar
-    ? `<button class="copy ics" type="button" data-ics="${idx}">${ICON_CAL}<span>ضيفه للتقويم</span></button>`
-    : '';
-  const remind = (m.kind === 'datetime' && r.epochMs)
-    ? `<button class="remind" type="button" data-remind="${idx}">${ICON_BELL}<span>فكرني</span></button>`
-    : '';
-  const alarmHref = (m.kind === 'datetime' && r.epochMs && IS_ANDROID) ? alarmUrl(r.local || r.iso) : '';
-  const alarm = alarmHref
-    ? `<a class="alarm" href="${esc(alarmHref)}" data-alarm="1">${ICON_ALARM}<span>ظبّط منبه</span></a>`
-    : '';
-  const alarmNote = alarmHref
-    ? '<p class="alarmnote">المنبه بيتظبط على الساعة دي في أقرب مرة، مش على التاريخ ده. لو مافتحش تطبيق المنبه، استخدم «ضيفه للتقويم».</p>'
-    : '';
-  const actions = (copy || cal || altBtn || remind || alarm)
-    ? `<div class="actions">${remind}${alarm}${altBtn}${cal}${copy}</div>${alarmNote}`
-    : '';
-
-  const body = ambiguousHour
-    ? `${notes}${time}${day}${extra}${iso ? `<div class="iso">${esc(iso)}</div>` : ''}${actions}`
-    : `${time}${day}${extra}${iso ? `<div class="iso">${esc(iso)}</div>` : ''}${notes}${actions}`;
-  return `<div class="big">${said}${body}</div>`;
+  const tomorrow = nextDay(today);
+  const p2 = prayerTimes(tomorrow, city, METHODS[city.method]);
+  return { key: 'fajr', ms: p2.fajr, date: tomorrow, today: false, times: p };
 }
 
-// An .ics file the phone's own calendar opens. Built here, on the device:
-// no server, no account, nothing uploaded. The assumption that decided the
-// time goes into the event note, so the reason survives in the calendar.
-function icsEscape(text) {
-  return String(text == null ? '' : text)
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\r?\n/g, '\\n');
+function renderTimes() {
+  const today = todayIn(city.tz);
+  const p = prayerTimes(today, city, METHODS[city.method]);
+  const now = Date.now();
+  prayerList.innerHTML = '';
+  for (const pr of PRAYERS) {
+    const ms = p[pr.key];
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'row' + (next && next.today && next.key === pr.key ? ' next' : '') + (ms && ms <= now ? ' past' : '');
+    row.innerHTML = '<span class="nm"></span><span class="tm"></span>';
+    const nm = row.querySelector('.nm');
+    nm.textContent = pick(pr);
+    if (lang === 'ar') {
+      const en = document.createElement('span');
+      en.className = 'en';
+      en.textContent = pr.en;
+      nm.appendChild(en);
+    }
+    row.querySelector('.tm').textContent = ms ? clock12(ms, city.tz) : '—';
+    row.addEventListener('click', () => {
+      input.value = (lang === 'ar' ? 'الساعة ' : 'at ') + (ms ? clock12(ms, city.tz) : '');
+      writeState({ input: input.value });
+      run();
+      input.focus();
+    });
+    prayerList.appendChild(row);
+  }
+  const m = METHODS[city.method];
+  methodNote.textContent = t().method + ': ' + pick(m) + ' · ' + pick(city);
+  footMethod.textContent = pick(m);
 }
 
-// RFC 5545 wants lines of at most 75 octets, and Arabic is two bytes a letter
+function renderHero() {
+  next = computeNext();
+  heroLabel.textContent = t().next;
+  heroName.textContent = pick(PRAYERS.find((p) => p.key === next.key));
+  heroTime.textContent = clock12(next.ms, city.tz);
+  calBtn.textContent = t().cal;
+  alarmBtn.textContent = t().alarm;
+  alarmBtn.hidden = !IS_ANDROID;
+  alarmBtn.setAttribute('href', IS_ANDROID ? alarmUrlFor(next.ms) : '#');
+  tickCount();
+}
+
+function tickCount() {
+  if (!next) return;
+  const ms = next.ms - Date.now();
+  heroCount.textContent = ms > 0 ? t().in + ' ' + gap(ms) : t().passed;
+}
+
+function refreshAll() {
+  document.documentElement.lang = t().lang;
+  document.documentElement.dir = t().dir;
+  cityName.textContent = pick(city);
+  langBtn.textContent = lang === 'ar' ? 'EN' : 'ع';
+  input.placeholder = t().parsePlaceholder;
+  el('parseLabel').textContent = t().parseLabel;
+  micBtn.textContent = t().mic;
+  footOffline.textContent = t().offline;
+  remNote.textContent = t().remNote;
+  cityTitle.textContent = t().city;
+  citySearch.placeholder = t().search;
+  renderHero();
+  renderTimes();
+  renderExamples();
+  renderHistory();
+  renderReminders();
+  run();
+}
+
+/* ---------------------------------------------------------------- alarm + calendar */
+const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
+
+function alarmUrlFor(ms) {
+  const local = isoWithOffset(new Date(ms), city.tz).local || '';
+  const hm = /T(\d{2}):(\d{2})/.exec(local);
+  if (!hm) return '#';
+  const fallback = encodeURIComponent(location.origin + location.pathname + '?noalarm=1');
+  return 'intent:#Intent'
+    + ';action=android.intent.action.SET_ALARM'
+    + ';i.android.intent.extra.alarm.HOUR=' + Number(hm[1])
+    + ';i.android.intent.extra.alarm.MINUTES=' + Number(hm[2])
+    + ';S.android.intent.extra.alarm.MESSAGE=' + encodeURIComponent(pick(PRAYERS.find((p) => p.key === (next ? next.key : 'fajr'))))
+    + ';B.android.intent.extra.alarm.SKIP_UI=false'
+    + ';S.browser_fallback_url=' + fallback
+    + ';end';
+}
+
+function icsEscape(s) {
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
 function icsFold(line) {
   const enc = new TextEncoder();
   if (enc.encode(line).length <= 73) return line;
   const parts = [];
-  let cur = '';
-  let size = 0;
+  let cur = '', size = 0;
   for (const ch of line) {
     const b = enc.encode(ch).length;
     const limit = parts.length === 0 ? 73 : 72;
@@ -474,363 +517,28 @@ function icsFold(line) {
   if (cur) parts.push(cur);
   return parts.join('\r\n ');
 }
-
 function icsStamp(ms) {
   const d = new Date(ms);
   const p = (n) => String(n).padStart(2, '0');
-  return '' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + 'T'
-    + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z';
+  return '' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z';
 }
-
-function icsDay(ymd) { return String(ymd).replace(/-/g, ''); }
-
-function arabicClock(iso) {
-  const hm = /T(\d{2}):(\d{2})/.exec(iso || '');
-  if (!hm) return '';
-  const H = +hm[1];
-  const h12 = H % 12 === 0 ? 12 : H % 12;
-  return ar(h12) + ':' + ar(hm[2]) + (H < 12 ? ' ص' : ' م');
-}
-
-function arabicDay(ymd) {
-  const dp = dateParts(ymd);
-  if (!dp) return '';
-  return WD[dp.wd] + ' ' + ar(dp.d) + ' ' + MO[dp.mo - 1] + ' ' + ar(dp.y);
-}
-
-function otherReading(r, tz) {
-  const ms = r.epochMs + (Number((r.local || 'T00:00').slice(11, 13)) < 12 ? 12 : -12) * 3600000;
-  const t = isoWithOffset(new Date(ms), tz);
-  return { ms, clock: arabicClock(t.local), iso: t.iso };
-}
-
-function buildIcs(match, options) {
-  const opts = options || {};
-  const r = match.resolved || {};
-  const tz = opts.timezone || 'Africa/Cairo';
-  const now = opts.now ? new Date(opts.now) : new Date();
-  const said = match.surface || '';
+function buildIcs(title, ms, notes) {
   const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//waqt//waqt ' + VERSION + '//AR',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    'UID:waqt-' + (r.epochMs || now.getTime()) + '-' + Math.random().toString(36).slice(2, 8) + '@waqt',
-    'DTSTAMP:' + icsStamp(now.getTime()),
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//waqt//waqt ' + VERSION + '//' + lang.toUpperCase(),
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'UID:waqt-' + ms + '-' + Math.random().toString(36).slice(2, 8) + '@waqt',
+    'DTSTAMP:' + icsStamp(Date.now()),
+    'DTSTART:' + icsStamp(ms),
+    'DTEND:' + icsStamp(ms + 20 * 60000),
+    'SUMMARY:' + icsEscape(title),
+    'DESCRIPTION:' + icsEscape((notes || []).join('\n')),
+    'TRANSP:OPAQUE',
+    'BEGIN:VALARM', 'TRIGGER:-PT5M', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(title), 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
   ];
-
-  let title = said;
-  let when = '';
-  let alarm = false;
-
-  if (match.kind === 'datetime' && r.epochMs) {
-    const start = r.epochMs;
-    const end = start + 60 * 60000;
-    lines.push('DTSTART:' + icsStamp(start));
-    lines.push('DTEND:' + icsStamp(end));
-    when = arabicDay(r.date) + '، ' + arabicClock(r.local || r.iso);
-    alarm = true;
-  } else if (match.kind === 'date' && r.date) {
-    const dp = dateParts(r.date);
-    const next = new Date(Date.UTC(dp.y, dp.mo - 1, dp.d + 1));
-    const p = (n) => String(n).padStart(2, '0');
-    lines.push('DTSTART;VALUE=DATE:' + icsDay(r.date));
-    lines.push('DTEND;VALUE=DATE:' + next.getUTCFullYear() + p(next.getUTCMonth() + 1) + p(next.getUTCDate()));
-    when = arabicDay(r.date) + ' (اليوم كله)';
-  } else {
-    return null;
-  }
-
-  if (!title) title = 'تذكير';
-  lines.push('SUMMARY:' + icsEscape(title));
-
-  const notes = [];
-  notes.push('الوقت: ' + when);
-  if (r.iso) notes.push('ISO: ' + r.iso);
-  const assumed = (match.assumptions || []).map((a, k) => {
-    const code = (match.assumptionCodes || [])[k];
-    return CODE_AR[code] || a;
-  });
-  if (assumed.length) notes.push('افتراضات: ' + assumed.join(' · '));
-  notes.push('من وقت: ' + said + ' (وقت — waqt، ' + tz + ')');
-  lines.push('DESCRIPTION:' + icsEscape(notes.join('\n')));
-  lines.push('TRANSP:OPAQUE');
-
-  if (alarm) {
-    lines.push('BEGIN:VALARM');
-    lines.push('TRIGGER:-PT15M');
-    lines.push('ACTION:DISPLAY');
-    lines.push('DESCRIPTION:' + icsEscape(title));
-    lines.push('END:VALARM');
-  }
-
-  lines.push('END:VEVENT', 'END:VCALENDAR');
   return lines.map(icsFold).join('\r\n') + '\r\n';
 }
-
-window.waqtIcs = buildIcs;
-
-const ICON_WARN = document.getElementById('i-warn').innerHTML;
-const ICON_OK = document.getElementById('i-ok').innerHTML;
-const ICON_COPY = document.getElementById('i-copy').innerHTML;
-const ICON_CAL = document.getElementById('i-cal').innerHTML;
-const ICON_SWAP = document.getElementById('i-swap').innerHTML;
-const ICON_BELL = document.getElementById('i-bell').innerHTML;
-const ICON_ALARM = document.getElementById('i-alarm').innerHTML;
-const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
-const ICON_TRASH = document.getElementById('i-trash').innerHTML;
-
-let lastMatches = [];
-
-function run() {
-  const text = input.value.trim();
-  const options = { now: referenceNow(), timezone: tzSel.value };
-  const out = parse(text, options);
-
-  refOut.textContent = `reference ${out.reference.iso} · ${out.reference.timezone}`;
-
-  if (!text) {
-    results.innerHTML = `<div class="none">${document.getElementById('i-search').innerHTML}اكتب الجملة فوق، أو دوس على واحد من الأمثلة.</div>`;
-    jsonOut.textContent = '';
-    return;
-  }
-
-  if (!out.matches.length) {
-    const prayer = /المغرب|الفجر|العصر|العشاء|الضهر|الظهر/.test(text);
-    const unknownPlace = prayer && !PLACES[tzSel.value];
-    results.innerHTML = unknownPlace
-      ? `<div class="none">${document.getElementById('i-search').innerHTML}الفجر والضهر والعصر والمغرب والعشاء بيتحسبوا من الشمس لمكان معروف، والمنطقة الزمنية اللي مختارة مفيهاش مدينة نعرفها.<br>اختار القاهرة أو الرياض أو دبي أو عمّان أو الدار البيضاء أو لندن، وإحنا نحسبها.</div>`
-      : `<div class="none">${document.getElementById('i-search').innerHTML}مفيش وقت أو تاريخ في الجملة دي.<br>المحرك بيرجع فاضي بدل ما يخمّن.</div>`;
-    jsonOut.textContent = JSON.stringify(out, null, 2);
-    return;
-  }
-
-  lastMatches = out.matches;
-  if (typeof noteHistory === 'function') noteHistory(text);
-  results.innerHTML = out.matches.map(bigBlock).join('');
-  jsonOut.textContent = JSON.stringify(out, null, 2);
-}
-
-results.addEventListener('click', async (e) => {
-  const cal = e.target.closest('[data-ics]');
-  if (cal) {
-    const m = lastMatches[+cal.getAttribute('data-ics')];
-    if (!m) return;
-    const ics = buildIcs(m, { timezone: tzSel.value, now: referenceNow() });
-    if (!ics) return;
-    const stamp = (m.resolved && (m.resolved.date || '')) || '';
-    const name = 'waqt-' + (stamp || 'reminder') + '.ics';
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    const span = cal.querySelector('span');
-    const old = span.textContent;
-    span.textContent = 'اتنزّل';
-    setTimeout(() => { span.textContent = old; }, 1600);
-    return;
-  }
-  const sw = e.target.closest('[data-alt]');
-  if (sw) {
-    const i = +sw.getAttribute('data-alt');
-    const m = lastMatches[i];
-    const alt = otherReading(m.resolved, tzSel.value);
-    const fresh = isoWithOffset(new Date(alt.ms), tzSel.value);
-    m.resolved = Object.assign({}, m.resolved, fresh, { epochMs: alt.ms });
-    m.assumptions = ['took the other reading of the hour (' + alt.clock + ')'];
-    m.assumptionCodes = ['hour-ambiguous-switched'];
-    m.certainty = 'assumed';
-    results.innerHTML = lastMatches.map(bigBlock).join('');
-    jsonOut.textContent = JSON.stringify({ engine: 'waqt ' + VERSION, input: input.value.trim(), matches: lastMatches }, null, 2);
-    return;
-  }
-  const b = e.target.closest('.copy');
-  if (!b) return;
-  const v = b.getAttribute('data-copy');
-  try { await navigator.clipboard.writeText(v); } catch (_) {}
-  const span = b.querySelector('span');
-  const old = span.textContent;
-  span.textContent = 'اتنسخ';
-  setTimeout(() => { span.textContent = old; }, 1400);
-});
-
-clearBtn.addEventListener('click', () => { input.value = ''; input.focus(); run(); });
-
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SR) {
-  micBtn.hidden = false;
-  const rec = new SR();
-  rec.lang = 'ar-EG';
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
-  let listening = false;
-  rec.addEventListener('result', (ev) => {
-    const said = ev.results[0][0].transcript;
-    input.value = said;
-    run();
-  });
-  rec.addEventListener('end', () => { listening = false; micBtn.classList.remove('on'); });
-  rec.addEventListener('error', () => { listening = false; micBtn.classList.remove('on'); });
-  micBtn.addEventListener('click', () => {
-    if (listening) { rec.stop(); return; }
-    try { rec.start(); listening = true; micBtn.classList.add('on'); } catch (_) {}
-  });
-}
-
-input.addEventListener('input', run);
-tzSel.addEventListener('change', run);
-nowSel.addEventListener('change', run);
-/* the app layer below restores the last sentence, then runs */
-/* ==================================================================== *
- * App layer: install, memory, reminders, sun times, share-in.
- * The engine above is untouched and stays identical to waqt.mjs.
- * Nothing here talks to a server: no key, no analytics, no upload.
- * ==================================================================== */
-
-const LS_KEY = 'waqt.v1';
-const REM_NOTE = 'التنبيه بييجي والتطبيق مفتوح، ولو قفلته بيستناك أول ما تفتحه تاني ويقولك إنه فات. اللي يضمن إنه يوصلك والتطبيق مقفول هو زرار التقويم: التقويم بيشتغل من غير ما التطبيق يفتح.';
-
-const clockEl = document.getElementById('clock');
-const clockWhereEl = document.getElementById('clockWhere');
-const installBtn = document.getElementById('install');
-const netEl = document.getElementById('net');
-const iosHint = document.getElementById('iosHint');
-const remSec = document.getElementById('remSec');
-const remList = document.getElementById('remList');
-const remNote = document.getElementById('remNote');
-const sunSec = document.getElementById('sunSec');
-const sunList = document.getElementById('sunList');
-const sunWhere = document.getElementById('sunWhere');
-const histSec = document.getElementById('histSec');
-const histList = document.getElementById('histList');
-
-function readState() {
-  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (_) { return {}; }
-}
-function writeState(patch) {
-  const next = Object.assign(readState(), patch);
-  try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch (_) {}
-  return next;
-}
-
-/* ---------------- the clock in the header ---------------- */
-
-function cityLabel(tz) {
-  const opt = tzSel.options[tzSel.selectedIndex];
-  const parts = ((opt && opt.textContent) || '').split(' - ');
-  return parts[1] ? parts[1].trim() : '';
-}
-
-function tickClock() {
-  const t = isoWithOffset(new Date(), tzSel.value);
-  const hm = /T(\d{2}):(\d{2})/.exec(t.local || '');
-  if (hm) {
-    const H = +hm[1];
-    const h12 = H % 12 === 0 ? 12 : H % 12;
-    clockEl.textContent = ar(h12) + ':' + ar(hm[2]) + (H < 12 ? ' ص' : ' م');
-  }
-  const city = cityLabel(tzSel.value);
-  clockWhereEl.textContent = city ? '· ' + city : '';
-}
-
-/* ---------------- what he typed, kept ---------------- */
-
-let historyTimer = 0;
-
-function noteHistory(text) {
-  clearTimeout(historyTimer);
-  historyTimer = setTimeout(() => {
-    if (!text || text.length < 3) return;
-    const list = (readState().history || []).filter((x) => x !== text);
-    list.unshift(text);
-    writeState({ history: list.slice(0, 8) });
-    renderHistory();
-  }, 1200);
-}
-
-function renderHistory() {
-  const list = readState().history || [];
-  histSec.hidden = list.length === 0;
-  histList.innerHTML = '';
-  for (const text of list) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.textContent = text;
-    b.addEventListener('click', () => {
-      input.value = text;
-      writeState({ input: text });
-      run();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    histList.appendChild(b);
-  }
-}
-
-/* ---------------- reminders ---------------- */
-
-function reminders() { return readState().reminders || []; }
-
-function setReminders(list) {
-  writeState({ reminders: list });
-  renderReminders();
-}
-
-function humanGap(ms) {
-  const mins = Math.round(ms / 60000);
-  if (mins < 1) return 'أقل من دقيقة';
-  const d = Math.floor(mins / 1440);
-  const h = Math.floor((mins % 1440) / 60);
-  const m2 = mins % 60;
-  if (d) return ar(d) + ' يوم' + (h ? ' و' + ar(h) + ' ساعة' : '');
-  if (h) return ar(h) + ' ساعة' + (m2 ? ' و' + ar(m2) + ' دقيقة' : '');
-  return ar(m2) + ' دقيقة';
-}
-
-function addReminder(match) {
-  const r = match.resolved || {};
-  if (!r.epochMs) return false;
-  const list = reminders();
-  if (list.some((x) => x.ms === r.epochMs)) return false;
-  list.push({
-    id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    phrase: (input.value.trim() || match.surface || 'تذكير'),
-    ms: r.epochMs,
-    iso: r.iso || '',
-    date: r.date || '',
-    tz: tzSel.value,
-    made: Date.now(),
-    fired: false,
-  });
-  list.sort((a, b) => a.ms - b.ms);
-  setReminders(list);
-  askNotifications();
-  return true;
-}
-
-function reminderMatch(r) {
-  return {
-    kind: 'datetime',
-    resolved: {
-      epochMs: r.ms,
-      date: r.date,
-      local: (r.iso || '').slice(0, 16),
-      iso: r.iso,
-    },
-    surface: r.phrase,
-    assumptions: [],
-    assumptionCodes: [],
-  };
-}
-
-function downloadIcs(ics, name) {
+function download(ics, name) {
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -841,103 +549,276 @@ function downloadIcs(ics, name) {
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+function addPrayerToCalendar() {
+  if (!next) return;
+  const name = pick(PRAYERS.find((p) => p.key === next.key));
+  const notes = [
+    name + ' · ' + pick(city),
+    t().method + ': ' + pick(METHODS[city.method]),
+    'waqt ' + VERSION,
+  ];
+  download(buildIcs(name + ' · ' + pick(city), next.ms, notes), 'waqt-' + next.key + '.ics');
+}
+
+calBtn.addEventListener('click', addPrayerToCalendar);
+
+alarmBtn.addEventListener('click', () => {
+  alarmNote.hidden = true;
+  setTimeout(() => {
+    if (document.visibilityState === 'visible') {
+      alarmNote.textContent = t().alarmFailed;
+      alarmNote.hidden = false;
+    }
+  }, 1500);
+});
+
+(function noAlarmRoute() {
+  let params;
+  try { params = new URLSearchParams(location.search); } catch (_) { return; }
+  if (params.has('noalarm')) {
+    alarmNote.textContent = t().alarmFailed;
+    alarmNote.hidden = false;
+    try { history.replaceState(null, '', location.pathname); } catch (_) {}
+  }
+})();
+
+/* ---------------------------------------------------------------- city picker */
+function renderCities(filter) {
+  const q = (filter || '').trim().toLowerCase();
+  cityList.innerHTML = '';
+  for (const c of CITIES) {
+    const hay = (c.ar + ' ' + c.en + ' ' + c.c.ar + ' ' + c.c.en).toLowerCase();
+    if (q && hay.indexOf(q) === -1) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'opt';
+    b.setAttribute('aria-current', c.id === city.id ? 'true' : 'false');
+    b.innerHTML = '<span></span><span class="country"></span>';
+    b.firstChild.textContent = pick(c);
+    b.lastChild.textContent = pick(c.c);
+    b.addEventListener('click', () => {
+      city = c;
+      writeState({ city: c.id });
+      if (cityDialog.open) cityDialog.close();
+      refreshAll();
+    });
+    cityList.appendChild(b);
+  }
+}
+el('cityBtn').addEventListener('click', () => {
+  renderCities('');
+  citySearch.value = '';
+  if (typeof cityDialog.showModal === 'function') cityDialog.showModal();
+  else cityDialog.setAttribute('open', '');
+});
+el('cityClose').addEventListener('click', () => cityDialog.close());
+citySearch.addEventListener('input', () => renderCities(citySearch.value));
+
+/* ---------------------------------------------------------------- parser */
+function renderExamples() {
+  examples.innerHTML = '';
+  for (const text of t().examples) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ex';
+    b.textContent = text;
+    b.addEventListener('click', () => {
+      input.value = text;
+      writeState({ input: text });
+      run();
+    });
+    examples.appendChild(b);
+  }
+}
+
+let lastMatches = [];
+
+function run() {
+  const text = input.value.trim();
+  const out = parse(text, { now: new Date(), timezone: city.tz });
+  if (!text) {
+    results.innerHTML = '';
+    examples.hidden = false;
+    return;
+  }
+  if (!out.matches.length) {
+    results.innerHTML = '<div class="empty">' + t().noMatch + '</div>';
+    examples.hidden = false;
+    return;
+  }
+  examples.hidden = true;
+  lastMatches = out.matches;
+  results.innerHTML = out.matches.map(card).join('');
+  if (typeof noteHistory === 'function') noteHistory(text);
+}
+
+function card(m, i) {
+  const r = m.resolved || {};
+  let head = '', sub = '', iso = '';
+  if (m.kind === 'datetime' && r.epochMs) {
+    head = clock12(r.epochMs, city.tz);
+    sub = r.local ? dayText(r.local) : '';
+    iso = r.iso || '';
+  } else if (m.kind === 'date' && r.date) {
+    head = dayText(r.date);
+    iso = r.date;
+  } else if (m.kind === 'duration' && r.minutes !== undefined) {
+    head = gap(r.minutes * 60000);
+    iso = r.iso || '';
+  } else {
+    head = r.human || '';
+    iso = r.iso || r.date || '';
+  }
+  const assumed = (m.assumptions || []).length;
+  const note = assumed
+    ? '<div class="assume">' + esc((m.assumptionCodes || []).map((c) => pick(CODE_AR[c])).filter(Boolean).join(' · ') || t().assumeFallback) + '</div>'
+    : '<div class="assume ok">' + t().certain + '</div>';
+  const acts = [];
+  if (r.epochMs) {
+    acts.push('<button class="btn" data-remind="' + i + '" type="button">' + t().reminder + '</button>');
+    if (IS_ANDROID) acts.push('<a class="btn" data-alarm="' + i + '" href="' + esc(alarmUrlFor(r.epochMs)) + '">' + t().alarm + '</a>');
+    acts.push('<button class="btn" data-ics="' + i + '" type="button">' + t().cal + '</button>');
+  }
+  if (iso) acts.push('<button class="btn" data-copy="' + esc(iso) + '" type="button">' + t().copy + '</button>');
+  return '<div class="card">'
+    + '<p class="said">«' + esc(m.surface || '') + '»</p>'
+    + '<div class="big' + (String(head).length > 12 ? ' small' : '') + '">' + esc(head) + '</div>'
+    + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '')
+    + (iso ? '<div class="iso">' + esc(iso) + '</div>' : '')
+    + note
+    + (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '')
+    + '</div>';
+}
+
+const WD = {
+  ar: ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+};
+const MO = {
+  ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+function dayText(local) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(local || '');
+  if (!m) return local;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+  return WD[lang][wd] + ' ' + arNum(d) + ' ' + MO[lang][mo - 1];
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/* assumption codes in both languages, from the engine's codes */
+const CODE_AR = {
+  'hour-ambiguous-next': { ar: 'الساعة تحتمل الصبح أو بالليل - خدت أقرب وقت جاي', en: 'The hour could be morning or night - took the next one' },
+  'hour-ambiguous-morning': { ar: 'افترضت الصبح. لو تقصد بالليل اكتب «بالليل»', en: 'Assumed morning. Say "at night" for the evening' },
+  'hour-ambiguous-past': { ar: 'القراءتين عدّوا النهاردة - خدت بكرة الصبح', en: 'Both readings passed today - took tomorrow morning' },
+  'time-passed-today': { ar: 'الوقت ده عدّى النهاردة', en: 'That time already passed today' },
+  'hour-ambiguous-evening': { ar: 'ميعاد، فخدتها بالليل', en: 'A meeting reads as evening' },
+  'soft-before-sleep': { ar: 'افترضت ١١ بالليل، قبل النوم', en: 'Assumed 23:00, before you sleep' },
+  'soft-after-wake': { ar: 'افترضت ٧ الصبح، بعد ما تصحى', en: 'Assumed 07:00, after you wake' },
+  'soft-early-morning': { ar: 'افترضت ٦ الصبح', en: 'Assumed 06:00' },
+  'date-week-with-weekday': { ar: 'الأسبوع الجاي، ويومه', en: 'That weekday in next week' },
+};
+
+/* ---------------------------------------------------------------- reminders */
+function reminders() { return readState().reminders || []; }
+function setReminders(list) { writeState({ reminders: list }); renderReminders(); }
+
+function addReminder(m) {
+  const r = m.resolved || {};
+  if (!r.epochMs) return false;
+  const list = reminders();
+  if (list.some((x) => x.ms === r.epochMs)) return false;
+  list.push({
+    id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    phrase: (input.value.trim() || m.surface || ''),
+    ms: r.epochMs,
+    iso: r.iso || '',
+    date: r.date || '',
+    tz: city.tz,
+    fired: false,
+  });
+  list.sort((a, b) => a.ms - b.ms);
+  setReminders(list);
+  askNotifications();
+  return true;
+}
 
 let renderedIds = '';
-
-function rebuildReminders(list) {
-  remList.innerHTML = '';
-  if (!list.length) { remNote.textContent = ''; return; }
-  for (const r of list) {
-    const row = document.createElement('div');
-    row.className = 'rem';
-    row.dataset.id = r.id;
-    row.innerHTML = '<div class="txt"><div class="q"></div><div class="when"></div><div class="cd"></div></div>'
-      + '<div class="act">'
-      + (IS_ANDROID ? '<a class="ico alarm" href="' + esc(alarmUrl((r.iso || '').slice(0, 16))) + '" aria-label="ظبّط منبه">' + ICON_ALARM + '</a>' : '')
-      + '<button class="ico cal" type="button" aria-label="ضيفه للتقويم">' + ICON_CAL + '</button>'
-      + '<button class="ico del" type="button" aria-label="امسح التذكير">' + ICON_TRASH + '</button></div>';
-    row.querySelector('.q').textContent = r.phrase;
-    const when = [r.date ? arabicDay(r.date) : '', r.iso ? arabicClock(r.iso) : ''].filter(Boolean).join(' · ');
-    row.querySelector('.when').textContent = when;
-    row.querySelector('.txt').addEventListener('click', () => {
-      input.value = r.phrase;
-      writeState({ input: r.phrase });
-      run();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    row.querySelector('.cal').addEventListener('click', () => {
-      const ics = buildIcs(reminderMatch(r), { timezone: r.tz || tzSel.value, now: new Date() });
-      if (!ics) return;
-      downloadIcs(ics, 'waqt-' + (r.date || 'reminder') + '.ics');
-      const b = row.querySelector('.cal');
-      b.style.borderColor = 'var(--accent)';
-      setTimeout(() => { b.style.borderColor = ''; }, 1400);
-    });
-    row.querySelector('.del').addEventListener('click', () => {
-      setReminders(reminders().filter((x) => x.id !== r.id));
-    });
-    remList.appendChild(row);
-  }
-  remNote.textContent = REM_NOTE;
-}
-
-function tickReminders() {
-  const list = reminders();
-  const now = Date.now();
-  const toFire = [];
-  for (const r of list) {
-    const row = remList.querySelector('.rem[data-id="' + r.id + '"]');
-    if (!row) continue;
-    const gap = r.ms - now;
-    const late = gap <= -12 * 3600000;
-    const due = gap <= 0;
-    row.classList.toggle('due', due && !late);
-    row.classList.toggle('past', late);
-    const cd = row.querySelector('.cd');
-    const text = late ? 'فاتت' : due ? 'حان الوقت' : 'باقي ' + humanGap(gap);
-    if (cd.textContent !== text) cd.textContent = text;
-    if (due && !r.fired) toFire.push(r.id);
-  }
-  if (toFire.length) {
-    const next = reminders().map((x) => toFire.indexOf(x.id) === -1 ? x : Object.assign({}, x, { fired: true }));
-    writeState({ reminders: next });
-    for (const id of toFire) {
-      const r = next.filter((x) => x.id === id)[0];
-      if (r) fireNotification(r);
-    }
-  }
-}
 
 function renderReminders() {
   const list = reminders();
   remSec.hidden = list.length === 0;
   const ids = list.map((r) => r.id).join(',');
-  if (ids !== renderedIds) { rebuildReminders(list); renderedIds = ids; }
-  if (list.length) tickReminders();
+  if (ids !== renderedIds) {
+    renderedIds = ids;
+    remList.innerHTML = '';
+    for (const r of list) {
+      const row = document.createElement('div');
+      row.className = 'rem';
+      row.dataset.id = r.id;
+      row.innerHTML = '<div class="txt"><div class="q"></div><div class="when"></div><div class="cd"></div></div>'
+        + '<div class="act" style="display:flex;gap:6px">'
+        + (IS_ANDROID ? '<a class="ico" href="' + esc(alarmUrlFor(r.ms)) + '">' + ICON_ALARM + '</a>' : '')
+        + '<button class="ico cal" type="button">' + ICON_CAL + '</button>'
+        + '<button class="ico del" type="button">' + ICON_TRASH + '</button></div>';
+      row.querySelector('.q').textContent = r.phrase;
+      row.querySelector('.when').textContent = r.date ? dayText(r.date) + ' · ' + clock12(r.ms, r.tz || city.tz) : clock12(r.ms, r.tz || city.tz);
+      row.querySelector('.cal').addEventListener('click', () => {
+        download(buildIcs(r.phrase || t().reminder, r.ms, [r.iso, 'waqt ' + VERSION]), 'waqt-reminder.ics');
+      });
+      row.querySelector('.del').addEventListener('click', () => {
+        setReminders(reminders().filter((x) => x.id !== r.id));
+      });
+      row.querySelector('.txt').addEventListener('click', () => {
+        input.value = r.phrase;
+        writeState({ input: r.phrase });
+        run();
+      });
+      remList.appendChild(row);
+    }
+  }
+  tickReminders();
 }
 
-function fireNotification(r) {
-  const title = r.phrase || 'تذكير';
-  const body = [r.date ? arabicDay(r.date) : '', r.iso ? arabicClock(r.iso) : ''].filter(Boolean).join(' · ');
-  const opts = {
-    body: body,
-    icon: './icon-192.png',
-    badge: './icon-192.png',
-    dir: 'rtl',
-    lang: 'ar',
-    tag: r.id,
-    renotify: true,
-    vibrate: [200, 100, 200],
-    requireInteraction: true,
-  };
-  try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
+function tickReminders() {
+  const list = reminders();
+  const now = Date.now();
+  const fire = [];
+  for (const r of list) {
+    const row = remList.querySelector('.rem[data-id="' + r.id + '"]');
+    if (!row) continue;
+    const gapMs = r.ms - now;
+    const due = gapMs <= 0;
+    row.classList.toggle('due', due);
+    const cd = row.querySelector('.cd');
+    const text = due ? t().now : t().in + ' ' + gap(gapMs);
+    if (cd.textContent !== text) cd.textContent = text;
+    if (due && !r.fired) fire.push(r.id);
+  }
+  if (fire.length) {
+    const nextList = reminders().map((x) => fire.indexOf(x.id) === -1 ? x : Object.assign({}, x, { fired: true }));
+    writeState({ reminders: nextList });
+    for (const id of fire) {
+      const r = nextList.filter((x) => x.id === id)[0];
+      if (r) notify(r);
+    }
+  }
+}
+
+function notify(r) {
+  const title = r.phrase || t().reminder;
+  const opts = { body: clock12(r.ms, r.tz || city.tz), icon: './icon-192.png', badge: './icon-192.png', dir: t().dir, lang: t().lang, tag: r.id, renotify: true, vibrate: [200, 100, 200], requireInteraction: true };
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistration().then((reg) => {
         if (reg) reg.showNotification(title, opts);
         else new Notification(title, opts);
-      }).catch(() => { try { new Notification(title, opts); } catch (_) {} });
+      }).catch(() => {});
       return;
     }
     new Notification(title, opts);
@@ -947,102 +828,91 @@ function fireNotification(r) {
 function askNotifications() {
   try {
     if (!('Notification' in window)) return;
-    if (Notification.permission !== 'default') return;
-    Notification.requestPermission();
+    if (Notification.permission === 'default') Notification.requestPermission();
   } catch (_) {}
 }
 
-/* ---------------- today's sun times ---------------- */
-
-const SUN_ROWS = [
-  ['fajr', 'الفجر'],
-  ['noon', 'الضهر'],
-  ['asr', 'العصر'],
-  ['maghrib', 'المغرب'],
-  ['isha', 'العشاء'],
-];
-
-function renderSun() {
-  const tz = tzSel.value;
-  const place = PLACES[tz];
-  if (!place) { sunSec.hidden = true; return; }
-  const local = isoWithOffset(new Date(), tz).local || '';
-  const y = +local.slice(0, 4);
-  const mo = +local.slice(5, 7);
-  const d = +local.slice(8, 10);
-  if (!y) { sunSec.hidden = true; return; }
-  const now = Date.now();
-  const rows = [];
-  for (const pair of SUN_ROWS) {
-    const s = solarFor({ y: y, m: mo, d: d }, tz, pair[0]);
-    if (!s) continue;
-    rows.push({ name: pair[1], ms: s.instant.getTime() });
-  }
-  if (!rows.length) { sunSec.hidden = true; return; }
-  sunSec.hidden = false;
-  sunWhere.textContent = '· ' + place.name;
-  let nextIdx = -1;
-  rows.forEach((r, i) => { if (r.ms > now && nextIdx === -1) nextIdx = i; });
-  sunList.innerHTML = '';
-  rows.forEach((r, i) => {
+/* ---------------------------------------------------------------- history */
+let histTimer = 0;
+function noteHistory(text) {
+  clearTimeout(histTimer);
+  histTimer = setTimeout(() => {
+    if (!text || text.length < 3) return;
+    const list = (readState().history || []).filter((x) => x !== text);
+    list.unshift(text);
+    writeState({ history: list.slice(0, 6) });
+    renderHistory();
+  }, 1200);
+}
+function renderHistory() {
+  const list = readState().history || [];
+  histSec.hidden = list.length === 0;
+  histList.innerHTML = '';
+  for (const text of list) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'sunrow' + (i === nextIdx ? ' next' : '');
-    b.innerHTML = '<span class="nm"></span><span class="tm"></span>';
-    b.querySelector('.nm').textContent = r.name + (i === nextIdx ? ' · اللي جاي' : '');
-    b.querySelector('.tm').textContent = arabicClock(isoWithOffset(new Date(r.ms), tz).iso);
+    b.className = 'ex';
+    b.textContent = text;
     b.addEventListener('click', () => {
-      input.value = r.name;
-      writeState({ input: r.name });
+      input.value = text;
+      writeState({ input: text });
       run();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
-    sunList.appendChild(b);
-  });
+    histList.appendChild(b);
+  }
 }
 
-/* ---------------- install, offline, share-in ---------------- */
+/* ---------------------------------------------------------------- clicks in results */
+results.addEventListener('click', (e) => {
+  const remind = e.target.closest('[data-remind]');
+  if (remind) {
+    const m = lastMatches[+remind.getAttribute('data-remind')];
+    if (!m) return;
+    const ok = addReminder(m);
+    remind.textContent = ok ? t().saved : t().reminder;
+    setTimeout(() => { remind.textContent = t().reminder; }, 1500);
+    return;
+  }
+  const ics = e.target.closest('[data-ics]');
+  if (ics) {
+    const m = lastMatches[+ics.getAttribute('data-ics')];
+    if (!m || !m.resolved || !m.resolved.epochMs) return;
+    download(buildIcs(m.surface || t().reminder, m.resolved.epochMs, [m.resolved.iso || '']), 'waqt-' + (m.resolved.date || 'reminder') + '.ics');
+    return;
+  }
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    const v = copy.getAttribute('data-copy');
+    navigator.clipboard.writeText(v).catch(() => {});
+    const old = copy.textContent;
+    copy.textContent = t().copied;
+    setTimeout(() => { copy.textContent = old; }, 1400);
+    return;
+  }
+  const alarm = e.target.closest('[data-alarm]');
+  if (alarm) {
+    setTimeout(() => {
+      if (document.visibilityState === 'visible') {
+        alarmNote.textContent = t().alarmFailed;
+        alarmNote.hidden = false;
+      }
+    }, 1500);
+  }
+});
 
-// Android only: the SET_ALARM intent opens the clock app with the alarm
-// pre-filled at the resolved hour and minute. If no app takes it, Chrome
-// follows browser_fallback_url back to this page with ?noalarm=1, and the
-// page says so and points at the calendar file instead of failing silently.
-function alarmUrl(local) {
-  const hm = /T(\d{2}):(\d{2})/.exec(local || '');
-  if (!hm) return '';
-  const H = Number(hm[1]);
-  const M = Number(hm[2]);
-  const message = encodeURIComponent((input.value || '').trim().slice(0, 90) || 'وقت');
-  const fallback = encodeURIComponent(location.origin + location.pathname + '?noalarm=1');
-  return 'intent:#Intent'
-    + ';action=android.intent.action.SET_ALARM'
-    + ';i.android.intent.extra.alarm.HOUR=' + H
-    + ';i.android.intent.extra.alarm.MINUTES=' + M
-    + ';S.android.intent.extra.alarm.MESSAGE=' + message
-    + ';B.android.intent.extra.alarm.SKIP_UI=false'
-    + ';S.browser_fallback_url=' + fallback
-    + ';end';
-}
-
-function safeScroll(el, block) {
-  try { el.scrollIntoView({ behavior: 'smooth', block: block || 'nearest' }); } catch (_) {}
-}
-
-function standalone() {
-  try {
-    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
-  } catch (_) {}
-  return navigator.standalone === true;
-}
+/* ---------------------------------------------------------------- language, install, net */
+langBtn.addEventListener('click', () => {
+  lang = lang === 'ar' ? 'en' : 'ar';
+  writeState({ lang });
+  refreshAll();
+});
 
 let installEvent = null;
-
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   installEvent = e;
   if (!standalone()) installBtn.hidden = false;
 });
-
 installBtn.addEventListener('click', async () => {
   if (!installEvent) { installBtn.hidden = true; return; }
   installEvent.prompt();
@@ -1050,115 +920,76 @@ installBtn.addEventListener('click', async () => {
   installEvent = null;
   installBtn.hidden = true;
 });
-
-window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
-
-(function iosTeach() {
-  const ua = navigator.userAgent || '';
-  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-  if (ios && safari && !standalone()) iosHint.hidden = false;
-})();
-
-function paintNet() { netEl.hidden = navigator.onLine !== false; }
+function standalone() {
+  try { if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true; } catch (_) {}
+  return navigator.standalone === true;
+}
+function paintNet() { netDot.className = 'dot' + (navigator.onLine === false ? ' off' : ''); }
 window.addEventListener('online', paintNet);
 window.addEventListener('offline', paintNet);
 
+/* ---------------------------------------------------------------- share in */
 (function shareIn() {
   let params;
   try { params = new URLSearchParams(location.search); } catch (_) { return; }
   const incoming = params.get('text') || params.get('title') || params.get('url') || '';
-  const prayer = params.has('prayer');
   if (incoming) {
     input.value = incoming.slice(0, 400);
     writeState({ input: input.value });
-    run();
   }
-  if (incoming || prayer) {
+  if (incoming || params.has('prayer')) {
     try { history.replaceState(null, '', location.pathname); } catch (_) {}
   }
-  if (prayer) {
-    setTimeout(() => {
-      if (!sunSec.hidden) safeScroll(sunSec, 'start');
-    }, 350);
-  }
 })();
 
-// If the intent never leaves the page, the phone has no app for it: say so.
-document.addEventListener('click', (e) => {
-  const a = e.target.closest('[data-alarm]');
-  if (!a) return;
-  const line = document.querySelector('#alarmFallback');
-  if (line) line.hidden = true;
-  setTimeout(() => {
-    if (document.visibilityState === 'visible') {
-      const p = document.querySelector('.alarmnote');
-      if (p) {
-        p.textContent = 'المتصفح مافتحش تطبيق المنبه على الجهاز ده. «ضيفه للتقويم» هو اللي يضمن التذكير.';
-        p.classList.add('loud');
-      }
-    }
-  }, 1500);
+/* ---------------------------------------------------------------- mic */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  micBtn.hidden = false;
+  const rec = new SR();
+  rec.lang = lang === 'ar' ? 'ar-EG' : 'en-US';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  let listening = false;
+  rec.addEventListener('result', (ev) => {
+    input.value = ev.results[0][0].transcript;
+    writeState({ input: input.value });
+    run();
+  });
+  rec.addEventListener('end', () => { listening = false; micBtn.classList.remove('solid'); });
+  rec.addEventListener('error', () => { listening = false; micBtn.classList.remove('solid'); });
+  micBtn.addEventListener('click', () => {
+    if (listening) { rec.stop(); return; }
+    try { rec.start(); listening = true; micBtn.classList.add('solid'); } catch (_) {}
+  });
+}
+
+input.addEventListener('input', () => {
+  writeState({ input: input.value });
+  run();
 });
 
-(function noAlarmRoute() {
-  let params;
-  try { params = new URLSearchParams(location.search); } catch (_) { return; }
-  if (!params.has('noalarm')) return;
-  try { history.replaceState(null, '', location.pathname); } catch (_) {}
-  const banner = document.createElement('div');
-  banner.className = 'hint loud';
-  banner.id = 'alarmFallback';
-  banner.textContent = 'الجهاز ده مافتحش تطبيق منبه من المتصفح. التذكير اللي يضمن إنك تفتكر هو «ضيفه للتقويم»، والتطبيق بيفضل يعدّلك بالعداد.';
-  const wrap = document.querySelector('.bar');
-  if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(banner, wrap.nextSibling);
-})();
-
-/* the "فكرني" button on an answer */
-results.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-remind]');
-  if (!b) return;
-  const m = lastMatches[+b.getAttribute('data-remind')];
-  if (!m) return;
-  const added = addReminder(m);
-  const span = b.querySelector('span');
-  const old = span.textContent;
-  span.textContent = added ? 'اتسجّل' : 'متسجل قبل كده';
-  setTimeout(() => { span.textContent = old; }, 1600);
-  if (added && !remSec.hidden) safeScroll(remSec);
-});
-
-tzSel.addEventListener('change', () => {
-  writeState({ tz: tzSel.value });
-  tickClock();
-  renderSun();
-});
-
-input.addEventListener('input', () => { writeState({ input: input.value }); });
-
-/* ---------------- boot ---------------- */
+/* ---------------------------------------------------------------- boot */
+const ICON_CAL = el('i-cal').innerHTML;
+const ICON_ALARM = el('i-alarm').innerHTML;
+const ICON_TRASH = el('i-trash').innerHTML;
 
 (function boot() {
   const saved = readState();
-  if (saved.tz) tzSel.value = saved.tz;
+  if (!saved.city) writeState({ city: city.id });
+  if (!saved.lang) writeState({ lang });
   if (typeof saved.input === 'string' && saved.input.trim()) input.value = saved.input;
-  else input.value = EXAMPLES[0];
-  if (!saved.tz) writeState({ tz: tzSel.value });
-  writeState({ input: input.value });
-  run();
-  tickClock();
-  setInterval(tickClock, 1000);
-  renderHistory();
-  renderReminders();
-  renderSun();
-  setInterval(() => { tickReminders(); }, 1000);
-  setInterval(renderSun, 60000);
-  setTimeout(paintNet, 1500);
+  refreshAll();
+  paintNet();
+  setInterval(tickCount, 1000);
+  setInterval(() => { renderHero(); renderTimes(); }, 60000);
+  setInterval(tickReminders, 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    tickClock();
+    renderHero();
+    renderTimes();
     renderReminders();
-    renderSun();
+    tickCount();
   });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
