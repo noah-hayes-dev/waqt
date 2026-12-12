@@ -218,3 +218,17 @@ test('a part of day and a named hour in the same phrase are one answer', () => {
   assert.equal(m[0].resolved.time, '18:00');
   assert.equal(first2('بعد الفجر').resolved.time, '06:00');
 });
+
+test('three quarters of an hour, and "إلا" on a dual unit', () => {
+  assert.equal(first2('هوصل بعد تلات ارباع ساعة').resolved.iso, '2026-12-12T10:45:00+02:00');
+  assert.equal(first2('بعد تلات ارباع الساعة').resolved.iso, '2026-12-12T10:45:00+02:00');
+  assert.equal(first2('بعد ساعتين إلا تلت').resolved.iso, '2026-12-12T11:40:00+02:00');
+});
+
+test('a weekday recurrence keeps its clock time', () => {
+  const m = all2('كل اسبوع يوم الخميس الساعة ٨ بالليل');
+  assert.equal(m.length, 1);
+  assert.equal(m[0].kind, 'recurrence');
+  assert.equal(m[0].resolved.weekday, 'Thursday');
+  assert.equal(m[0].resolved.time, '20:00');
+});
