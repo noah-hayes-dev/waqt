@@ -4,7 +4,7 @@
  * cache is the app. Nothing here talks to a server, and nothing is tracked.
  */
 
-const CACHE = 'waqt-v4';
+const CACHE = 'waqt-v5';
 const SHELL = [
   './',
   './index.html',
@@ -54,15 +54,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((hit) => {
-      if (hit) return hit;
-      return fetch(request).then((response) => {
+  // Icons are immutable enough to serve from the cache. The page and the engine
+  // are not: a cached engine paired with a newer page is exactly the kind of
+  // half-updated app that fails in ways nobody can explain. Those go to the
+  // network first and fall back to the cache only when the network is gone.
+  const cacheFirst = /\.(png|svg|ico)$/.test(url.pathname);
+  if (cacheFirst) {
+    event.respondWith(
+      caches.match(request).then((hit) => hit || fetch(request).then((response) => {
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
         return response;
-      });
-    })
+      }))
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(request).then((response) => {
+      const copy = response.clone();
+      caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+      return response;
+    }).catch(() => caches.match(request))
   );
 });
 
