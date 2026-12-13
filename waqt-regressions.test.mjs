@@ -65,7 +65,14 @@ test('no duplicate answers for one moment', () => {
 
 test('a phrase with no time in it stays unanswered', () => {
   assert.equal(all('هكلمك بعد الصلاة').length, 0);
-  assert.equal(all('فكرني قبل ما أنام').length, 0);
+});
+
+test('a bedtime phrase resolves to the hour it means, and says so', () => {
+  const m = first('فكرني قبل ما أنام');
+  assert.equal(m.kind, 'datetime');
+  assert.equal(m.resolved.time, '23:00');
+  assert.ok(m.assumptions.length > 0);
+  assert.equal(first('فكرني بعد ما أصحي').resolved.time, '07:00');
 });
 
 test('a bare hour straight before a part of day keeps its hour', () => {
@@ -163,9 +170,14 @@ test('a recurrence and the weekday inside it are one answer', () => {
   assert.equal(m.length, 1);
   assert.equal(m[0].kind, 'recurrence');
   assert.equal(m[0].resolved.weekday, 'Tuesday');
+  // Weeks start on Saturday, so on Saturday 12 December the week after this
+  // one is 19-25 December and its Tuesday is the 22nd.
   const w = all2('الاسبوع الجاي يوم التلات');
   assert.equal(w.length, 1);
-  assert.equal(w[0].resolved.date, '2026-12-15');
+  assert.equal(w[0].resolved.date, '2026-12-22');
+  const sun = all2('الأسبوع الجاي يوم الحد');
+  assert.equal(sun.length, 1);
+  assert.equal(sun[0].resolved.date, '2026-12-20');
 });
 
 test('a day of the month with a month, however it is phrased', () => {
