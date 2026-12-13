@@ -85,6 +85,25 @@ visible line telling the person to use the calendar instead. A notification that
 arrives while the app is open exists for reminders, and the page says plainly that
 it is not the thing that survives a closed app.
 
+### The subscription feed
+
+`waqt.ics` is a calendar subscription, not a one-off file: all five prayers for
+Alexandria with a five-minute alarm each, two days back and a year ahead, served at
+`https://noah-hayes-dev.github.io/waqt/waqt.ics` and reachable from a row on the
+prayer screen. Add it once and the calendar keeps itself current.
+
+`make-feed.mjs` builds it from the same engine the app runs, and
+`.github/workflows/feed.yml` rebuilds and republishes it every day at 03:17 Cairo.
+The feed carries the authority's time unshifted, so a person who sets "my mosque
+says" will see the app and the calendar differ by those minutes; the app says so
+next to the row rather than leaving them to wonder which one is wrong.
+
+Checked against Aladhan's Egyptian-method times for five prayers on six dates spread
+through a year, including a Ramadan day and both sides of the Cairo DST change:
+worst difference two minutes, and that is rounding, since the feed keeps the seconds
+and Aladhan truncates to the minute. `tools/feed-check.py` re-runs the check against
+either the local file or the published URL.
+
 `index.html` is the whole engine and the page in one file. Typing never leaves the
 device. The microphone button, if the browser shows one, hands the audio to the
 browser's own speech service to turn it into text, and that service may be online;

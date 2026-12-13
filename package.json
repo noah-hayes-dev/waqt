@@ -1,6 +1,6 @@
 {
   "name": "waqt",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Arabic (dialect-first) date, time and number resolver for tool calls. Zero dependencies.",
   "type": "module",
   "main": "waqt.mjs",

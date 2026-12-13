@@ -88,6 +88,11 @@
   .row.mosque { border-top: 1px solid var(--line); margin-top: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
   .row.mosque .nm { color: var(--muted); }
   .row.mosque .tm { font-size: 16px; }
+  .row.feed { border-top: 1px solid var(--line); margin-top: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); text-decoration: none; color: inherit; }
+  .row.feed .nm { font-weight: 600; }
+  .row.feed .tm { font-size: 15px; color: var(--muted); font-weight: 400; }
+  .feednote { margin-top: 8px; }
+  .linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 
   /* the parser, underneath */
   .parse { margin-top: 26px; }
@@ -183,6 +188,9 @@
   <section class="times" id="prayerList"></section>
   <button class="row mosque" id="mosqueBtn" type="button"><span class="nm" id="mosqueLabel"></span><span class="tm" id="mosqueValue"></span></button>
 
+  <a class="row feed" id="feedBtn" href="webcal://noah-hayes-dev.github.io/waqt/waqt.ics" rel="noopener"><span class="nm" id="feedLabel"></span><span class="tm" id="feedValue"></span></a>
+  <p class="note feednote"><span id="feedNote"></span> <button class="linkbtn" type="button" id="feedCopy" data-copy="https://noah-hayes-dev.github.io/waqt/waqt.ics"></button></p>
+
   <section class="parse">
     <h2 id="parseLabel">اكتب وقت، وإحنا نحوّله</h2>
     <label for="input" hidden>اكتب الجملة</label>
@@ -242,7 +250,7 @@
 <script type="module">
 // The version in the URL defeats GitHub Pages' ten-minute cache: a new release
 // must never pair a cached engine with a newer page.
-import { parse, isoWithOffset, prayerTimes, VERSION } from './waqt.mjs?v=0.3.1';
+import { parse, isoWithOffset, prayerTimes, VERSION } from './waqt.mjs?v=0.3.2';
 
 /* ---------------------------------------------------------------- text */
 const T = {
@@ -267,6 +275,8 @@ const T = {
     mosqueSame: 'زي الحساب', mosqueAsk: 'جامعي بيقول', mosqueSaved: 'المواقيت مظبوطة على جامعك',
     mosqueHint: 'لو جامعك بيأذن قبل أو بعد الحساب بدقايق، ظبّطها هنا مرة واحدة، ووقت هيوريك وقت جامعك.',
     mosqueZero: 'زي الحساب', mosquePlus: 'دقيقة زيادة', mosqueMinus: 'دقيقة أقل',
+    feedLabel: 'اشترك في تقويمك', feedValue: 'مرة واحدة',
+    feedNote: 'التقويم على توقيت الهيئة نفسه، من غير فرق جامعك.', feedCopy: 'انسخ الرابط',
     source: 'المصدر',
     examples: ['فكرني بكرة الساعة ٧ ونص', 'بعد المغرب بنص ساعة', 'الخميس الجاي الساعة ١٠'],
     h: 'ساعة', m: 'دقيقة', d: 'يوم', and: ' و', less: 'أقل من دقيقة',
@@ -293,6 +303,8 @@ const T = {
     mosqueSame: 'Same as calculation', mosqueAsk: 'My mosque says', mosqueSaved: 'Times follow your mosque',
     mosqueHint: 'If your mosque gives the adhan a few minutes before or after the calculation, set it once here and Waqt shows your mosque’s time.',
     mosqueZero: 'Same as calculation', mosquePlus: 'minute later', mosqueMinus: 'minute earlier',
+    feedLabel: 'Subscribe in your calendar', feedValue: 'once',
+    feedNote: 'The calendar keeps the authority’s time, without your mosque’s offset.', feedCopy: 'Copy the link',
     source: 'Source',
     examples: ['remind me tomorrow at 7:30', 'in 2 hours', 'next thursday at 10'],
     h: 'h', m: 'm', d: 'd', and: ' ', less: 'under a minute',
@@ -476,6 +488,10 @@ function renderTimes() {
     prayerList.appendChild(row);
   }
   const m = METHODS[city.method];
+  el('feedLabel').textContent = t().feedLabel;
+  el('feedValue').textContent = t().feedValue;
+  el('feedNote').textContent = t().feedNote;
+  el('feedCopy').textContent = t().feedCopy;
   el('mosqueLabel').textContent = mosque ? t().mosqueSaved : t().mosqueAsk;
   el('mosqueValue').textContent = mosqueText();
   sourceLine.innerHTML = '';
