@@ -189,7 +189,7 @@
   <button class="row mosque" id="mosqueBtn" type="button"><span class="nm" id="mosqueLabel"></span><span class="tm" id="mosqueValue"></span></button>
 
   <a class="row feed" id="feedBtn" href="webcal://noah-hayes-dev.github.io/waqt/waqt.ics" rel="noopener"><span class="nm" id="feedLabel"></span><span class="tm" id="feedValue"></span></a>
-  <p class="note feednote"><span id="feedNote"></span> <button class="linkbtn" type="button" id="feedCopy" data-copy="https://noah-hayes-dev.github.io/waqt/waqt.ics"></button></p>
+  <p class="note feednote"><span id="feedNote"></span> · <button class="linkbtn" type="button" id="feedCopy"></button></p>
 
   <section class="parse">
     <h2 id="parseLabel">اكتب وقت، وإحنا نحوّله</h2>
@@ -693,6 +693,13 @@ function setMosque(minutes) {
   renderHero();
   renderTimes();
 }
+
+const FEED_URL = 'https://noah-hayes-dev.github.io/waqt/waqt.ics';
+el('feedCopy').addEventListener('click', () => {
+  navigator.clipboard.writeText(FEED_URL).catch(() => {});
+  el('feedCopy').textContent = t().copied;
+  setTimeout(() => { el('feedCopy').textContent = t().feedCopy; }, 1400);
+});
 
 el('mosqueBtn').addEventListener('click', () => {
   paintMosque();
