@@ -190,6 +190,7 @@
 
   <a class="row feed" id="feedBtn" href="webcal://noah-hayes-dev.github.io/waqt/waqt.ics" rel="noopener"><span class="nm" id="feedLabel"></span><span class="tm" id="feedValue"></span></a>
   <p class="note feednote"><span id="feedNote"></span> · <button class="linkbtn" type="button" id="feedCopy"></button></p>
+  <div class="banner" id="feedStale" hidden></div>
 
   <section class="parse">
     <h2 id="parseLabel">اكتب وقت، وإحنا نحوّله</h2>
@@ -213,6 +214,7 @@
 
   <footer>
     <p><span class="dot" id="netDot"></span><span id="footOffline">بيشتغل من غير إنترنت. الجملة بتتحلل على جهازك.</span></p>
+    <p class="note" id="buildLine"></p>
   </footer>
 </div>
 
@@ -250,7 +252,10 @@
 <script type="module">
 // The version in the URL defeats GitHub Pages' ten-minute cache: a new release
 // must never pair a cached engine with a newer page.
-import { parse, isoWithOffset, prayerTimes, VERSION } from './waqt.mjs?v=0.3.2';
+import { parse, isoWithOffset, prayerTimes, VERSION } from './waqt.mjs?v=0.3.3';
+
+// shown in the footer so a stale page is identifiable rather than puzzling
+const BUILD_DATE = '2026-12-13';
 
 /* ---------------------------------------------------------------- text */
 const T = {
@@ -277,6 +282,8 @@ const T = {
     mosqueZero: 'زي الحساب', mosquePlus: 'دقيقة زيادة', mosqueMinus: 'دقيقة أقل',
     feedLabel: 'اشترك في تقويمك', feedValue: 'مرة واحدة',
     feedNote: 'التقويم على توقيت الهيئة نفسه، من غير فرق جامعك.', feedCopy: 'انسخ الرابط',
+    feedStale: 'اشتراك التقويم بيخلص بعد {n} يوم ومابقاش بيتجدد. لحد ما يتصلّح، استخدم زرار «التقويم» من التطبيق.',
+    version: 'الإصدار',
     source: 'المصدر',
     examples: ['فكرني بكرة الساعة ٧ ونص', 'بعد المغرب بنص ساعة', 'الخميس الجاي الساعة ١٠'],
     h: 'ساعة', m: 'دقيقة', d: 'يوم', and: ' و', less: 'أقل من دقيقة',
@@ -305,6 +312,8 @@ const T = {
     mosqueZero: 'Same as calculation', mosquePlus: 'minute later', mosqueMinus: 'minute earlier',
     feedLabel: 'Subscribe in your calendar', feedValue: 'once',
     feedNote: 'The calendar keeps the authority’s time, without your mosque’s offset.', feedCopy: 'Copy the link',
+    feedStale: 'The calendar subscription runs out in {n} days and has stopped renewing. Until it is fixed, use the «Calendar» button in the app.',
+    version: 'Version',
     source: 'Source',
     examples: ['remind me tomorrow at 7:30', 'in 2 hours', 'next thursday at 10'],
     h: 'h', m: 'm', d: 'd', and: ' ', less: 'under a minute',
@@ -492,6 +501,7 @@ function renderTimes() {
   el('feedValue').textContent = t().feedValue;
   el('feedNote').textContent = t().feedNote;
   el('feedCopy').textContent = t().feedCopy;
+  el('buildLine').textContent = t().version + ' ' + VERSION + ' · ' + BUILD_DATE;
   el('mosqueLabel').textContent = mosque ? t().mosqueSaved : t().mosqueAsk;
   el('mosqueValue').textContent = mosqueText();
   sourceLine.innerHTML = '';
@@ -695,6 +705,52 @@ function setMosque(minutes) {
 }
 
 const FEED_URL = 'https://noah-hayes-dev.github.io/waqt/waqt.ics';
+const FEED_STATUS = 'waqt-feed.json';
+const FEED_CHECK_KEY = 'waqt.feedcheck';
+const FEED_CHECK_EVERY = 12 * 3600 * 1000;
+const FEED_WARN_DAYS = 7;
+
+// The feed is rebuilt by a daily workflow. If that workflow stops, the calendar
+// quietly runs out of future events and nobody finds out until a prayer is
+// missed, so the app looks at the feed's own status once every twelve hours and
+// says something when the end is in sight. Nothing is fetched on a normal open.
+function feedCheckDue() {
+  try {
+    const st = JSON.parse(localStorage.getItem(FEED_CHECK_KEY) || 'null');
+    return !st || !st.at || (Date.now() - st.at) > FEED_CHECK_EVERY;
+  } catch (e) { return true; }
+}
+function feedDaysLeft(lastEvent) {
+  if (!lastEvent) return null;
+  const end = Date.parse(lastEvent + 'T00:00:00Z');
+  if (!isFinite(end)) return null;
+  const now = todayIn(city.tz);
+  const today = Date.UTC(now.y, now.m - 1, now.d);
+  return Math.floor((end - today) / 86400000);
+}
+function showFeedStale(days) {
+  const box = el('feedStale');
+  if (days === null || days >= FEED_WARN_DAYS) { box.hidden = true; box.textContent = ''; return; }
+  box.textContent = t().feedStale.replace('{n}', arNum(String(Math.max(0, days))));
+  box.hidden = false;
+}
+function feedStatusFromStore() {
+  try {
+    const st = JSON.parse(localStorage.getItem(FEED_CHECK_KEY) || 'null');
+    if (st && st.last) showFeedStale(feedDaysLeft(st.last));
+  } catch (e) {}
+}
+function checkFeed() {
+  if (!feedCheckDue()) { feedStatusFromStore(); return; }
+  fetch(FEED_STATUS + '?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (!j || !j.lastEvent) return;
+      try { localStorage.setItem(FEED_CHECK_KEY, JSON.stringify({ at: Date.now(), last: j.lastEvent })); } catch (e) {}
+      showFeedStale(feedDaysLeft(j.lastEvent));
+    })
+    .catch(() => {});
+}
 el('feedCopy').addEventListener('click', () => {
   navigator.clipboard.writeText(FEED_URL).catch(() => {});
   el('feedCopy').textContent = t().copied;
@@ -1094,6 +1150,8 @@ const ICON_TRASH = el('i-trash').innerHTML;
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+  // after the screen is up: the feed's own status, at most every twelve hours
+  setTimeout(checkFeed, 1500);
 })();
 
 </script>

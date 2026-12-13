@@ -134,6 +134,20 @@ if (!isCli) {
 const { body, days, start, total } = buildFeed();
 writeFileSync('waqt.ics', body, 'utf8');
 
+// A few hundred bytes the app can fetch on its own to notice that this feed has
+// stopped being rebuilt, without downloading the calendar itself.
+const status = {
+  version: VERSION,
+  generated: new Date().toISOString(),
+  city: CITY,
+  method: METHOD_NAME,
+  days: days.length,
+  events: days.length * PRAYERS.length,
+  firstEvent: days[0].date,
+  lastEvent: days[days.length - 1].date,
+};
+writeFileSync('waqt-feed.json', JSON.stringify(status, null, 2) + '\n', 'utf8');
+
 // sanity: five times a day, in order, all inside their own civil day
 let problems = 0;
 for (const day of days) {
