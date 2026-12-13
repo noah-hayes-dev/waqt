@@ -27,11 +27,11 @@ jobs:
         run: |
           git config user.name "waqt feed"
           git config user.email "noahhayesx@gmail.com"
-          if [ -z "$(git status --porcelain waqt.ics)" ]; then
+          if [ -z "$(git status --porcelain waqt.ics waqt-feed.json)" ]; then
             echo "feed unchanged"
             exit 0
           fi
-          git add waqt.ics
+          git add waqt.ics waqt-feed.json
           git commit -m "feed: regenerate $(date -u +%F)"
           git push
       - name: ask Pages to rebuild
