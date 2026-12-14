@@ -605,7 +605,7 @@ jobs:
               assertEquals(1855, Speak.minutesUntil("بكرة 07:00", 5))
             }
             @Test fun twentyToIsEllaTalt() = assertEquals("٧ إلا تلت ص", Speak.clock(6 * 60 + 40))
-@Test fun aBareTimeAlreadyGoneRollsToTomorrow() {
+ @Test fun aBareTimeAlreadyGoneRollsToTomorrow() {
               assertEquals(660, Speak.minutesUntil("07:00", 20 * 60))
             }
             @Test fun nothingToSayHasItsOwnQuietLine() = assertEquals("مفيش حاجة تستاهل دلوقتي", Speak.NOTHING)
