@@ -414,6 +414,10 @@ jobs:
 
             override fun onCreate(savedInstanceState: Bundle?) {
               super.onCreate(savedInstanceState)
+              Thread.setDefaultUncaughtExceptionHandler { _, e ->
+                Store.setDecision(this, "CRASH " + (e.message ?: e.toString()))
+                android.os.Process.killProcess(android.os.Process.myPid())
+              }
               val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(36, 48, 36, 36)
@@ -477,7 +481,10 @@ jobs:
                 append("\n")
                 append(if (Store.key(this@MainActivity).isBlank()) "مفيش مفتاح، فالردود من القواعد بس." else "المفتاح متسجل على الجهاز.")
                 val d = Store.decision(this@MainActivity)
-                if (d.isNotBlank()) append("\nقرر: " + d)
+                if (d.startsWith("CRASH")) {
+                  setTextColor(0xFF8C1D18.toInt())
+                  append("\nاتقفل قبل كده: " + d)
+                } else if (d.isNotBlank()) append("\nقرر: " + d)
               }
               list.removeAllViews()
               val items = Store.notices(this)
@@ -563,10 +570,12 @@ jobs:
       - name: boot, install, notify, capture
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 33
+          target: default
           arch: x86_64
           disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -noaudio -no-boot-anim -no-window -gpu swiftshader_indirect
           script: |
             adb install -r apk/app-debug.apk
             adb shell pm grant dev.noah.waqt android.permission.POST_NOTIFICATIONS
