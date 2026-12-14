@@ -481,11 +481,10 @@ jobs:
                 append("\n")
                 append(if (Store.key(this@MainActivity).isBlank()) "مفيش مفتاح، فالردود من القواعد بس." else "المفتاح متسجل على الجهاز.")
                 val d = Store.decision(this@MainActivity)
-                if (d.startsWith("CRASH")) {
-                  setTextColor(0xFF8C1D18.toInt())
-                  append("\nاتقفل قبل كده: " + d)
-                } else if (d.isNotBlank()) append("\nقرر: " + d)
+                if (d.startsWith("CRASH")) append("\nاتقفل قبل كده: " + d)
+                else if (d.isNotBlank()) append("\nقرر: " + d)
               }
+              status.setTextColor(if (Store.decision(this).startsWith("CRASH")) 0xFF8C1D18.toInt() else 0xFF444444.toInt())
               list.removeAllViews()
               val items = Store.notices(this)
               if (items.isEmpty()) {
