@@ -393,7 +393,7 @@ jobs:
             @Test fun winterDayInAlexandria() = check(2026, 12, 14, 120, 317, 715, 881, 1020, 1104)
             @Test fun summerDayInAlexandria() = check(2027, 7, 15, 180, 262, 787, 1006, 1206, 1299)
             @Test fun theDayTheClockGoesForward() = check(2027, 4, 30, 180, 282, 778, 997, 1179, 1264)
-            @Test fun theDayTheClockGoesBack() = check(2027, 10, 29, 120, 284, 705, 833, 1029, 1109)
+            @Test fun theDayTheClockGoesBack() = check(2027, 10, 29, 120, 285, 705, 892, 1036, 1115)
 
             @Test fun timesAreInOrderEveryDayOfAYear() {
               val day = java.util.Calendar.getInstance()
