@@ -1,0 +1,535 @@
+name: android
+
+# The phone app is the product now. This workflow materialises the Android project
+# from the files embedded below, builds a debug APK on a runner, and publishes it as
+# a release asset so it can be downloaded and installed on a real phone.
+#
+# Why the sources live inside this file: the repo is edited through the GitHub web
+# upload page, which cannot keep subfolders, so a normal Android tree cannot be
+# pushed from here. One workflow file, one commit, a real APK.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: android sdk
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: materialise the project
+        run: |
+          set -e
+          mkdir -p app/src/main/java/dev/noah/waqt
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+            repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+            repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "waqt"
+          include(":app")
+          EOF
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+            id("com.android.application") version "8.5.2" apply false
+            kotlin("android") version "1.9.24" apply false
+          }
+          EOF
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=true
+          EOF
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+            id("com.android.application")
+            kotlin("android")
+          }
+          android {
+            namespace = "dev.noah.waqt"
+            compileSdk = 34
+            defaultConfig {
+              applicationId = "dev.noah.waqt"
+              minSdk = 26
+              targetSdk = 34
+              versionCode = 1
+              versionName = "0.5.0"
+            }
+            compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+            }
+            kotlinOptions { jvmTarget = "17" }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+            <application
+              android:label="وقت"
+              android:allowBackup="false"
+              android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+              <service
+                android:name=".NotifyListener"
+                android:exported="true"
+                android:label="وقت"
+                android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+                <intent-filter>
+                  <action android:name="android.service.notification.NotificationListenerService" />
+                </intent-filter>
+              </service>
+              <service
+                android:name=".Watcher"
+                android:exported="false"
+                android:foregroundServiceType="dataSync" />
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/dev/noah/waqt/Store.kt <<'EOF'
+          package dev.noah.waqt
+
+          import android.content.Context
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          /** Everything the daemon knows, on the device. The Gemini key lives here too. */
+          object Store {
+            private const val FILE = "waqt"
+            private fun p(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+            fun key(c: Context): String = p(c).getString("key", "") ?: ""
+            fun setKey(c: Context, v: String) = p(c).edit().putString("key", v.trim()).apply()
+
+            fun notices(c: Context): List<JSONObject> {
+              val raw = p(c).getString("notices", "[]") ?: "[]"
+              val arr = JSONArray(raw)
+              return (0 until arr.length()).map { arr.getJSONObject(it) }
+            }
+
+            fun addNotice(c: Context, pkg: String, title: String, text: String) {
+              val list = notices(c).toMutableList()
+              if (list.any { it.optString("text") == text && it.optString("title") == title }) return
+              list.add(0, JSONObject().apply {
+                put("pkg", pkg); put("title", title); put("text", text); put("at", System.currentTimeMillis())
+                put("parsed", Rules.describe(title + " " + text))
+              })
+              val keep = list.take(40)
+              val arr = JSONArray(); keep.forEach { arr.put(it) }
+              p(c).edit().putString("notices", arr.toString()).apply()
+            }
+
+            fun decision(c: Context): String = p(c).getString("decision", "") ?: ""
+            fun setDecision(c: Context, v: String) = p(c).edit().putString("decision", v).apply()
+          }
+          EOF
+          cat > app/src/main/java/dev/noah/waqt/Rules.kt <<'EOF'
+          package dev.noah.waqt
+
+          import java.util.Calendar
+          import java.util.Locale
+
+          /**
+           * The cheap half of the thinking: what a notification says about time, in
+           * Egyptian Arabic and English. No network, no model, runs on every notice.
+           */
+          object Rules {
+            private val arDigits = mapOf('٠' to '0','١' to '1','٢' to '2','٣' to '3','٤' to '4','٥' to '5','٦' to '6','٧' to '7','٨' to '8','٩' to '9')
+
+            fun latin(s: String): String {
+              val sb = StringBuilder()
+              for (ch in s) sb.append(arDigits[ch] ?: ch)
+              return sb.toString()
+            }
+
+            private val tomorrow = Regex("بكرة|بكره|غدا|غداً|tomorrow", RegexOption.IGNORE_CASE)
+            private val today = Regex("النهاردة|النهارده|today", RegexOption.IGNORE_CASE)
+            private val clock = Regex("(?:الساعة|الساعه|at|@)\\s*(\\d{1,2})(?::(\\d{2}))?\\s*(ص|م|am|pm)?", RegexOption.IGNORE_CASE)
+            private val bare = Regex("\\b(\\d{1,2}):(\\d{2})\\b")
+            private val pmWord = Regex("(بعد الظهر|بالليل|العصر|مساء|pm|evening)", RegexOption.IGNORE_CASE)
+
+            /** "بكرة الساعة ٧ ونص" -> a human line the screen can show, or null. */
+            fun describe(text: String): String? {
+              val t = latin(text)
+              val m = clock.find(t) ?: bare.find(t) ?: return null
+              val h = m.groupValues[1].toIntOrNull() ?: return null
+              if (h > 23) return null
+              val min = (m.groupValues.getOrNull(2) ?: "").toIntOrNull() ?: 0
+              val suffix = (m.groupValues.getOrNull(3) ?: "").lowercase(Locale.ROOT)
+              var hour = h
+              if (suffix == "م" || suffix == "pm") { if (hour < 12) hour += 12 }
+              else if (suffix == "ص" || suffix == "am") { if (hour == 12) hour = 0 }
+              else if (pmWord.containsMatchIn(t) && hour < 12) hour += 12
+              val day = when {
+                tomorrow.containsMatchIn(t) -> "بكرة"
+                today.containsMatchIn(t) -> "النهاردة"
+                else -> ""
+              }
+              val label = String.format(Locale.ROOT, "%02d:%02d", hour, min)
+              return (day + " " + label).trim()
+            }
+
+            /** A notice worth interrupting him for: it names a time inside the next two hours. */
+            fun urgent(parsed: String?, now: Calendar): Boolean {
+              if (parsed == null) return false
+              val m = Regex("(\\d{2}):(\\d{2})").find(parsed) ?: return false
+              val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].toInt()
+              val then = (now.clone() as Calendar).apply {
+                set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, mi); set(Calendar.SECOND, 0)
+                if (parsed.contains("بكرة")) add(Calendar.DAY_OF_MONTH, 1)
+              }
+              val diff = then.timeInMillis - now.timeInMillis
+              return diff in 0..(2 * 60 * 60 * 1000)
+            }
+          }
+          EOF
+          cat > app/src/main/java/dev/noah/waqt/NotifyListener.kt <<'EOF'
+          package dev.noah.waqt
+
+          import android.app.Notification
+          import android.service.notification.NotificationListenerService
+          import android.service.notification.StatusBarNotification
+
+          /**
+           * Reads what other apps put on his screen. NotificationListenerService, not
+           * AccessibilityService: this is the permission that exists for exactly this,
+           * it is revocable in one toggle, and it does not need to see his screen.
+           */
+          class NotifyListener : NotificationListenerService() {
+            override fun onNotificationPosted(sbn: StatusBarNotification) {
+              val n = sbn.notification ?: return
+              if (sbn.packageName == packageName) return
+              if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+              if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
+              val ex = n.extras
+              val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+              val text = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                ?: ex.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
+              if (title.isBlank() && text.isBlank()) return
+              if (text.length < 3) return
+              Store.addNotice(this, sbn.packageName, title.take(120), text.take(400))
+              Watcher.poke(this)
+            }
+          }
+          EOF
+          cat > app/src/main/java/dev/noah/waqt/Bridge.kt <<'EOF'
+          package dev.noah.waqt
+
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.net.HttpURLConnection
+          import java.net.URL
+
+          /**
+           * The one place the phone talks to the thinking. The key is the user's own,
+           * pasted once and kept on the device; it is never in this file, the APK or
+           * the repo. Plain HttpURLConnection so the app carries no dependencies.
+           */
+          object Bridge {
+            private const val MODEL = "gemini-3.8-flash"
+
+            fun ask(key: String, system: String, question: String): String {
+              val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent")
+              val conn = url.openConnection() as HttpURLConnection
+              conn.requestMethod = "POST"
+              conn.connectTimeout = 15000
+              conn.readTimeout = 30000
+              conn.doOutput = true
+              conn.setRequestProperty("content-type", "application/json")
+              conn.setRequestProperty("x-goog-api-key", key)
+              val body = JSONObject().apply {
+                put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+                put("contents", JSONArray().put(JSONObject().apply {
+                  put("role", "user")
+                  put("parts", JSONArray().put(JSONObject().put("text", question)))
+                }))
+                put("generationConfig", JSONObject().put("temperature", 0.6).put("maxOutputTokens", 300))
+              }
+              conn.outputStream.use { it.write(body.toString().toByteArray()) }
+              val code = conn.responseCode
+              val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+              val raw = stream?.bufferedReader()?.readText() ?: ""
+              if (code !in 200..299) throw IllegalStateException("HTTP $code ${raw.take(160)}")
+              val parts = JSONObject(raw).getJSONArray("candidates").getJSONObject(0)
+                .getJSONObject("content").getJSONArray("parts")
+              val sb = StringBuilder()
+              for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
+              return sb.toString().trim()
+            }
+          }
+          EOF
+          cat > app/src/main/java/dev/noah/waqt/Watcher.kt <<'EOF'
+          package dev.noah.waqt
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.os.Build
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import java.util.Calendar
+
+          /**
+           * The loop. A foreground service with a visible, low-priority notification is
+           * the only way Android lets an app keep watching; there is no silent daemon.
+           * Every minute it looks at what came in, decides whether anything is worth
+           * interrupting him for, and says so once.
+           */
+          class Watcher : Service() {
+            private val handler = Handler(Looper.getMainLooper())
+            private var seen = HashSet<String>()
+
+            override fun onBind(intent: Intent?): IBinder? = null
+
+            override fun onCreate() {
+              super.onCreate()
+              val nm = getSystemService(NotificationManager::class.java)
+              if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(NotificationChannel(CH_ID, "وقت شغال", NotificationManager.IMPORTANCE_LOW))
+                nm.createNotificationChannel(NotificationChannel(ALERT_ID, "وقت بيقولك", NotificationManager.IMPORTANCE_HIGH))
+              }
+              startForeground(1, base("بيقرا إشعاراتك ويستنى حاجة تستاهل"))
+              handler.postDelayed(::tick, 5000)
+            }
+
+            override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+            private fun tick() {
+              try { decide() } catch (_: Throwable) {}
+              handler.postDelayed(::tick, 60000)
+            }
+
+            private fun decide() {
+              val now = Calendar.getInstance()
+              val list = Store.notices(this)
+              for (n in list) {
+                val id = n.optString("title") + "|" + n.optString("text")
+                if (seen.contains(id)) continue
+                seen.add(id)
+                val parsed = n.optString("parsed", "")
+                if (parsed.isBlank()) continue
+                if (!Rules.urgent(parsed, now)) continue
+                val app = n.optString("pkg").substringAfterLast('.')
+                val line = "من $app: ${n.optString("title")} — ${n.optString("text")}".take(160)
+                val said = "قريب: $parsed · $line"
+                Store.setDecision(this, said)
+                alert(said)
+                return
+              }
+            }
+
+            private fun base(text: String): Notification =
+              Notification.Builder(this, CH_ID)
+                .setContentTitle("وقت")
+                .setContentText(text)
+                .setSmallIcon(android.R.drawable.ic_menu_recent_history)
+                .setOngoing(true)
+                .build()
+
+            private fun alert(text: String) {
+              val nm = getSystemService(NotificationManager::class.java)
+              nm.notify(2, Notification.Builder(this, ALERT_ID)
+                .setContentTitle("وقت شاف حاجة")
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setAutoCancel(true)
+                .build())
+            }
+
+            companion object {
+              const val CH_ID = "waqt-run"
+              const val ALERT_ID = "waqt-alert"
+
+              fun start(c: Context) {
+                val i = Intent(c, Watcher::class.java)
+                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
+              }
+
+              /** called from the listener: nothing to do yet, the loop picks it up */
+              fun poke(c: Context) {}
+            }
+          }
+          EOF
+          cat > app/src/main/java/dev/noah/waqt/MainActivity.kt <<'EOF'
+          package dev.noah.waqt
+
+          import android.app.Activity
+          import android.content.Intent
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.text.InputType
+          import android.view.Gravity
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import kotlin.concurrent.thread
+
+          /**
+           * One screen: what it noticed, what it decided, and why. Everything it shows
+           * is read from what actually happened on the phone; nothing is a promise.
+           */
+          class MainActivity : Activity() {
+            private lateinit var list: LinearLayout
+            private lateinit var status: TextView
+
+            override fun onCreate(savedInstanceState: Bundle?) {
+              super.onCreate(savedInstanceState)
+              val root = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(36, 48, 36, 36)
+                setBackgroundColor(0xFFF6F7F9.toInt())
+              }
+              root.addView(TextView(this).apply {
+                text = "وقت"
+                textSize = 26f
+                setTextColor(0xFF0B6B58.toInt())
+              })
+              status = TextView(this).apply {
+                textSize = 15f
+                setTextColor(0xFF444444.toInt())
+                setPadding(0, 12, 0, 18)
+              }
+              root.addView(status)
+
+              root.addView(button("افتح إذن قراءة الإشعارات") {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+              })
+              root.addView(button("شغّل المراقبة") {
+                Watcher.start(this)
+                refresh()
+              })
+              root.addView(button("خلّي وقت يفكر في آخر حاجة") { think() })
+
+              val keyBox = EditText(this).apply {
+                hint = "مفتاح Gemini (مرة واحدة)"
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                setText(Store.key(this@MainActivity))
+                textSize = 14f
+              }
+              root.addView(keyBox)
+              root.addView(button("احفظ المفتاح") {
+                Store.setKey(this, keyBox.text.toString())
+                refresh()
+              })
+
+              list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+              val scroll = ScrollView(this).apply { addView(list) }
+              root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+              setContentView(root)
+              refresh()
+            }
+
+            private fun button(label: String, onTap: () -> Unit) = Button(this).apply {
+              text = label
+              textSize = 15f
+              setOnClickListener { onTap() }
+            }
+
+            private fun refresh() {
+              val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains(packageName) == true
+              status.text = buildString {
+                append(if (enabled) "بيقرا إشعاراتك." else "مش مقروش لسه: افتح الإذن من الزرار فوق.")
+                append("\n")
+                append(if (Store.key(this@MainActivity).isBlank()) "مفيش مفتاح، فالردود من القواعد بس." else "المفتاح متسجل على الجهاز.")
+                val d = Store.decision(this@MainActivity)
+                if (d.isNotBlank()) append("\nقرر: " + d)
+              }
+              list.removeAllViews()
+              val items = Store.notices(this)
+              if (items.isEmpty()) {
+                list.addView(TextView(this).apply {
+                  text = "لسه مافيش إشعارات. أول ما واحد يوصل، هتلاقيه هنا."
+                  textSize = 14f
+                  setTextColor(0xFF777777.toInt())
+                  setPadding(0, 12, 0, 0)
+                })
+              }
+              for (n in items.take(20)) {
+                list.addView(TextView(this).apply {
+                  val parsed = n.optString("parsed", "")
+                  text = (if (parsed.isBlank()) "" else "⏱ $parsed\n") +
+                    n.optString("title") + " — " + n.optString("text") +
+                    "\n" + n.optString("pkg").substringAfterLast('.')
+                  textSize = 14f
+                  setPadding(0, 14, 0, 14)
+                })
+              }
+            }
+
+            private fun think() {
+              val key = Store.key(this)
+              if (key.isBlank()) { status.text = "محتاج المفتاح الأول."; return }
+              val items = Store.notices(this).take(6).joinToString("\n") {
+                "- " + it.optString("title") + ": " + it.optString("text")
+              }
+              if (items.isBlank()) { status.text = "مفيش حاجة أفكر فيها."; return }
+              status.text = "بيفكر…"
+              thread {
+                val system = "You are Waqt, a companion on this person's phone. You are given the notifications it noticed. " +
+                  "Say in two short sentences, in Egyptian Arabic, what matters and what he should do, using only what is in the list. " +
+                  "No headings, no lists, no invention."
+                try {
+                  val answer = Bridge.ask(key, system, items)
+                  runOnUiThread {
+                    Store.setDecision(this, answer.take(300))
+                    refresh()
+                  }
+                } catch (e: Throwable) {
+                  runOnUiThread { status.text = "مش قادر أوصل: " + (e.message ?: "خطأ").take(120) }
+                }
+              }
+            }
+          }
+          EOF
+          ls -R app/src/main/java/dev/noah/waqt | head
+
+      - name: build
+        run: |
+          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q /tmp/gradle.zip -d /opt
+          /opt/gradle-8.7/bin/gradle --no-daemon assembleDebug
+
+      - name: publish the apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" app/build/outputs/apk/debug/app-debug.apk \
+            --title "Waqt $TAG" \
+            --notes "Debug build from run ${{ github.run_id }}. Install it on the phone, give it notification access, and start the watcher."
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/app-debug.apk"
