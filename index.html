@@ -184,15 +184,6 @@
     <button id="install" class="chipbtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;vertical-align:-2px;margin-inline-end:6px"><path d="M12 4v10M8 11l4 4 4-4M5 19h14"/></svg><span id="installLabel">ثبّت</span></button>
   </div>
 
-  <section class="companion">
-    <div class="chat" id="chat" aria-live="polite"></div>
-    <div class="sayrow">
-      <textarea id="say" rows="1" spellcheck="false"></textarea>
-      <button id="send" class="btn solid" type="button" aria-label="send">↑</button>
-    </div>
-    <p class="note" id="sayNote"></p>
-  </section>
-
   <section class="hero">
     <div class="label" id="heroLabel">الصلاة الجاية</div>
     <div class="name" id="heroName">—</div>
@@ -286,7 +277,7 @@
 <script type="module">
 // The version in the URL defeats GitHub Pages' ten-minute cache: a new release
 // must never pair a cached engine with a newer page.
-import { parse, isoWithOffset, prayerTimes, VERSION } from './waqt.mjs?v=0.4.0';
+import { parse, isoWithOffset, prayerTimes, VERSION } from './waqt.mjs?v=0.4.1';
 
 // shown in the footer so a stale page is identifiable rather than puzzling
 const BUILD_DATE = '2026-12-14';
@@ -588,7 +579,6 @@ function tickCount() {
 }
 
 function refreshAll() {
-  el('say').placeholder = t().sayPlaceholder;
   document.documentElement.lang = t().lang;
   document.documentElement.dir = t().dir;
   cityName.textContent = pick(city);
@@ -1188,180 +1178,12 @@ const ICON_ALARM = el('i-alarm').innerHTML;
 const ICON_TRASH = el('i-trash').innerHTML;
 
 
-/* ---------------------------------------------------------------- the companion */
-// The first screen. It answers knowing the day the app already computes: the five
-// prayers for his city with his mosque offset, the current time in his zone, and the
-// reminders he asked for. The key lives in this device's storage and is never in the
-// page or the repo; the only thing that leaves the phone is the question and that
-// day brief, and it goes to Google.
-const KEY_STORE = 'waqt.key';
-const CHAT_STORE = 'waqt.chat';
-const CHAT_MODEL = 'gemini-3.8-flash';
-const CHAT_URL = 'https://generativelanguage.googleapis.com/v1beta/models/' + CHAT_MODEL + ':generateContent';
-
-function apiKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
-function saveKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
-function chatList() { try { return JSON.parse(localStorage.getItem(CHAT_STORE) || '[]') || []; } catch (e) { return []; } }
-function saveChat(list) { try { localStorage.setItem(CHAT_STORE, JSON.stringify(list.slice(-16))); } catch (e) {} }
-
-// the same numbers the screen shows, so the answer and the card never disagree
-function dayBrief() {
-  const today = todayIn(city.tz);
-  const p = prayerTimes(today, city, METHODS[city.method]);
-  const parts = PRAYERS.map((pr) => pr.en.toLowerCase() + ' ' + (p[pr.key] ? clock24(mosqueShift(p[pr.key])) : '—'));
-  const next = computeNext();
-  const rem = reminders().filter((r) => !r.fired && r.ms > Date.now()).slice(0, 5)
-    .map((r) => clock24(r.ms) + ' ' + (r.phrase || '').slice(0, 60));
-  const now = isoWithOffset(new Date(), city.tz).local || '';
-  return [
-    'Local time now: ' + now.replace('T', ' ').slice(0, 16) + ' (' + city.tz + ')',
-    'City: ' + city.en + ' (' + city.ar + ')',
-    'Prayers today: ' + parts.join(', '),
-    'Mosque offset: ' + (mosque ? (mosque > 0 ? '+' : '') + mosque + ' minutes' : 'none'),
-    next ? 'Next prayer: ' + next.key + ' at ' + clock24(next.ms) : 'Next prayer: unknown',
-    'Reminders: ' + (rem.length ? rem.join(' | ') : 'none'),
-  ].join('\n');
-}
-
-function clock24(ms) {
-  const local = isoWithOffset(new Date(ms), city.tz).local || '';
-  const hm = /T(\d{2}):(\d{2})/.exec(local);
-  return hm ? hm[1] + ':' + hm[2] : '—';
-}
-
-function systemPrompt() {
-  return [
-    'You are Waqt, a companion that lives on this person\'s phone and knows his day.',
-    'Answer in the language he wrote in: Egyptian Arabic if he writes Arabic, English if he writes English.',
-    'Be short and concrete: one to three sentences, real clock times taken from the day data, no filler, no headings, no lists unless he asks for them.',
-    'Never invent a time, a prayer, an appointment or a fact that is not in the day data or the conversation. If you do not know, say so in one sentence.',
-    'You cannot act on the phone: the app adds reminders and calendar events, not you. Do not claim you did something; say what he can tap instead.',
-    'Do not mention that you were given a brief; speak as someone who simply knows his day.',
-    '',
-    'His day, right now:',
-    dayBrief(),
-  ].join('\n');
-}
-
-function bubble(role, text) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + role;
-  d.textContent = text;
-  el('chat').appendChild(d);
-  return d;
-}
-
-function paintChat() {
-  const box = el('chat');
-  box.innerHTML = '';
-  for (const m of chatList()) bubble(m.role === 'user' ? 'me' : 'it', m.text);
-  if (!chatList().length) {
-    bubble('it', lang === 'ar'
-      ? 'أهلاً. أنا وقت. اسألني عن يومك: الصلاة الجاية، معاد فاتك، أو حاجة لازم تعملها.'
-      : 'Hello. I am Waqt. Ask me about your day: the next prayer, something you are about to miss, or what to do next.');
-  }
-  paintSayNote();
-}
-
-function paintSayNote() {
-  const note = el('sayNote');
-  if (!apiKey()) {
-    note.innerHTML = '';
-    const b = document.createElement('button');
-    b.className = 'linkbtn';
-    b.type = 'button';
-    b.textContent = t().needKey;
-    b.addEventListener('click', openKey);
-    note.appendChild(b);
-    return;
-  }
-  note.textContent = t().sayNote;
-}
-
-function openKey() {
-  el('keyTitle').textContent = t().keyTitle;
-  el('keyHint').textContent = t().keyHint;
-  el('keySave').textContent = t().keySave;
-  el('keyInput').value = '';
-  el('keyDialog').showModal();
-}
-
-async function askCompanion(text) {
-  const key = apiKey();
-  if (!key) { openKey(); return; }
-  const list = chatList();
-  list.push({ role: 'user', text });
-  saveChat(list);
-  bubble('me', text);
-  const thinking = bubble('think', t().thinking);
-  try {
-    const contents = list.slice(-8).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }));
-    const res = await fetch(CHAT_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt() }] },
-        contents,
-        generationConfig: { temperature: 0.6, maxOutputTokens: 320 },
-      }),
-    });
-    const data = await res.json().catch(() => null);
-    thinking.remove();
-    if (!res.ok) {
-      const msg = (data && data.error && data.error.message) || '';
-      const code = res.status;
-      bubble('err', code === 429 ? t().errQuota : (code === 400 || code === 403) ? t().errKey : t().errNet);
-      console.warn('companion', code, msg.slice(0, 200));
-      return;
-    }
-    const cand = data && data.candidates && data.candidates[0];
-    const parts = (cand && cand.content && cand.content.parts) || [];
-    const answer = parts.map((x) => x.text || '').join('').trim();
-    if (!answer) { bubble('err', t().errOther); return; }
-    const next = chatList();
-    next.push({ role: 'model', text: answer });
-    saveChat(next);
-    bubble('it', answer);
-  } catch (e) {
-    thinking.remove();
-    bubble('err', t().errNet);
-  }
-}
-
-el('send').addEventListener('click', () => {
-  const box = el('say');
-  const text = box.value.trim();
-  if (!text) return;
-  box.value = '';
-  box.style.height = 'auto';
-  askCompanion(text);
-});
-el('say').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el('send').click(); }
-});
-el('say').addEventListener('input', () => {
-  const box = el('say');
-  box.style.height = 'auto';
-  box.style.height = Math.min(box.scrollHeight, 140) + 'px';
-});
-el('keySave').addEventListener('click', () => {
-  const v = el('keyInput').value.trim();
-  if (!v) return;
-  saveKey(v);
-  el('keyDialog').close();
-  paintSayNote();
-  el('sayNote').textContent = t().keySaved;
-  setTimeout(paintSayNote, 1800);
-});
-el('keyClose').addEventListener('click', () => el('keyDialog').close());
-
 (function boot() {
   const saved = readState();
   if (!saved.city) writeState({ city: city.id });
   if (!saved.lang) writeState({ lang });
   if (typeof saved.input === 'string' && saved.input.trim()) input.value = saved.input;
   refreshAll();
-  paintChat();
   paintNet();
   setInterval(tickCount, 1000);
   setInterval(() => { renderHero(); renderTimes(); }, 60000);
