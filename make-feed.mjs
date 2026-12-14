@@ -9,7 +9,7 @@
 //   node make-feed.mjs --check    prints a summary and exits non-zero on trouble
 
 import { prayerTimes, VERSION } from './waqt.mjs';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 // The app's default city is CITIES[0] in index.html: Alexandria, Egyptian
 // General Authority of Survey. These are the same numbers as that row.
@@ -132,6 +132,17 @@ if (!isCli) {
   // imported, not run
 } else {
 const { body, days, start, total } = buildFeed();
+const newLast = days[days.length - 1].date;
+
+// Running twice in one day must not produce a second commit: if the published
+// feed already reaches the same last day, leave both files exactly as they are.
+let previous = null;
+try { previous = JSON.parse(readFileSync('waqt-feed.json', 'utf8')); } catch (e) {}
+const unchanged = previous && previous.lastEvent === newLast && !process.argv.includes('--force');
+
+if (unchanged) {
+  console.log('waqt.ics already covers up to ' + newLast + '; nothing to publish');
+} else {
 writeFileSync('waqt.ics', body, 'utf8');
 
 // A few hundred bytes the app can fetch on its own to notice that this feed has
@@ -147,6 +158,7 @@ const status = {
   lastEvent: days[days.length - 1].date,
 };
 writeFileSync('waqt-feed.json', JSON.stringify(status, null, 2) + '\n', 'utf8');
+}
 
 // sanity: five times a day, in order, all inside their own civil day
 let problems = 0;
