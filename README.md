@@ -41,6 +41,7 @@ from every other prayer app, not the part that brings you back.
 It installs to the home screen with its own icon and opens with no browser chrome
 and **no network**: a service worker keeps the page, the engine, the manifest and
 the icons on the device. Airplane mode is a supported state, not an error.
+There is also a native Android app, and it is where the alarm lives. The debug build is at https://github.com/noah-hayes-dev/waqt/releases/latest: download the APK, allow your browser or file manager to install it, then give it notification access and, on Android 12 and later, allow exact alarms. The difference from the page matters for one thing. The page can only hand an hour to the phone's clock app, and the clock app then owns that alarm; the app schedules its own with AlarmManager.setAlarmClock, rings over the lock screen, and re-arms itself after a reboot. It does all of that with no API key; the model is optional.
 
 ### Cities and the calculation
 
