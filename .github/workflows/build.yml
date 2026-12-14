@@ -20,7 +20,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/build.yml'
-      - '.github/waqt-sources.sh'
+      - '.github/waqt-src.sh'
       - '.github/waqt-test.sh'
 
 permissions:
