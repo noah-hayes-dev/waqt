@@ -47,8 +47,7 @@ testOptions { unitTests.isReturnDefaultValues = true }
 dependencies {
 testImplementation("junit:junit:4.13.2")
 }
-EOF
-cp .github/AndroidManifest.xml app/src/main/AndroidManifest.xml
+EOF# AndroidManifest.xml is committed at app/src/main/AndroidManifest.xml
 cat > app/src/main/java/dev/noah/waqt/Store.kt <<'EOF'
 package dev.noah.waqt
 
