@@ -48,8 +48,7 @@ testOptions { unitTests.isReturnDefaultValues = true }
 dependencies {
 testImplementation("junit:junit:4.13.2")
 }
-EOF
-cat > app/src/main/AndroidManifest.xml <<'EOF'
+EOFcp .github/AndroidManifest.xml app/src/main/AndroidManifest.xml && cat > /dev/null <<'EOF'
 
 
 
