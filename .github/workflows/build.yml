@@ -1,7 +1,7 @@
 name: android
 
 # The phone app is the product now. Three plain shell scripts do the real work:
-# .github/waqt-sources.sh writes the Android tree, .github/waqt-test.sh runs the unit
+# .github/waqt-src.sh writes the Android tree, .github/waqt-test.sh runs the unit
 # tests, and this file installs the SDK, builds the debug APK and publishes it.
 #
 # Why the sources and the test runner live in shell scripts and not here: this repo is
