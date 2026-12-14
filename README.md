@@ -93,7 +93,9 @@ Alexandria with a five-minute alarm each, two days back and a year ahead, served
 prayer screen. Add it once and the calendar keeps itself current.
 
 `make-feed.mjs` builds it from the same engine the app runs, and
-`.github/workflows/feed.yml` rebuilds and republishes it every day at 03:17 Cairo.
+`.github/workflows/feed.yml` rebuilds and republishes it twice a day, at 03:17 and
+15:17 Cairo, because a scheduled run can be delayed or skipped and a feed that
+quietly stops growing is the failure nobody notices until a prayer is missed.
 The feed carries the authority's time unshifted, so a person who sets "my mosque
 says" will see the app and the calendar differ by those minutes; the app says so
 next to the row rather than leaving them to wonder which one is wrong.
@@ -101,8 +103,9 @@ next to the row rather than leaving them to wonder which one is wrong.
 Checked against Aladhan's Egyptian-method times for five prayers on six dates spread
 through a year, including a Ramadan day and both sides of the Cairo DST change:
 worst difference two minutes, and that is rounding, since the feed keeps the seconds
-and Aladhan truncates to the minute. `tools/feed-check.py` re-runs the check against
-either the local file or the published URL.
+and Aladhan truncates to the minute. That comparison was run by hand, against the
+published feed and against Aladhan's API; there is no script for it in this repo, so
+re-running it means making those requests yourself.
 
 `index.html` is the whole engine and the page in one file. Typing never leaves the
 device. The microphone button, if the browser shows one, hands the audio to the
@@ -273,9 +276,9 @@ Timezones come from `Intl`, so DST is right: Cairo resolves to +02:00 in Decembe
 node --test waqt.test.mjs waqt-phrases.test.mjs waqt-regressions.test.mjs
 ```
 
-73 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
+74 tests, including the phrases people actually use, the ambiguity rules, and DST on both sides of the year.
 
-`index.html` carries the same engine as `waqt.mjs`, so a change to the engine has to be copied into the page as well; the page code that follows the engine in that file is the demo itself.
+`index.html` imports `waqt.mjs`, so there is one engine and a change to it reaches the page without being copied; the page code that follows the import is the demo itself.
 
 ## License
 
