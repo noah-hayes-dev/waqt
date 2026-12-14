@@ -286,7 +286,8 @@ jobs:
               val isha = hourAngle(ISHA_ANGLE, lat, dec) ?: return null
               val sunrise = hourAngle(0.833, lat, dec) ?: return null
               val asrAngle = deg(atan(1.0 / (1.0 + tan(rad(abs(lat - dec))))))
-              val asr = hourAngle(asrAngle, lat, dec) ?: return null
+              // asr is an altitude above the horizon, so the sign is the opposite of fajr's
+              val asr = hourAngle(-asrAngle, lat, dec) ?: return null
               fun toMinutes(hoursUtc: Double): Int {
                 val local = hoursUtc + tzOffsetMinutes / 60.0
                 val mins = Math.round(local * 60.0).toInt()
