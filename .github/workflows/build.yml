@@ -1,0 +1,80 @@
+name: android
+
+# The phone app is the product now. Three plain shell scripts do the real work:
+# .github/waqt-sources.sh writes the Android tree, .github/waqt-test.sh runs the unit
+# tests, and this file installs the SDK, builds the debug APK and publishes it.
+#
+# Why the sources and the test runner live in shell scripts and not here: this repo is
+# edited through the GitHub web editor, and a single wrong space inside a YAML block
+# scalar makes the whole workflow invalid - no job starts at all, and the failure is
+# silent. Kotlin in a plain shell file cannot break the workflow that way.
+#
+# The emulator proof is not here on purpose: on GitHub's runners the image never
+# finishes booting (two attempts, 15-minute timeout each, both "Timeout waiting for
+# emulator to boot"). Until that is solved with a KVM docker emulator, the app is
+# proved by installing it on a real phone and reading the crash line it prints.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build.yml'
+      - '.github/waqt-sources.sh'
+      - '.github/waqt-test.sh'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: android sdk
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          fi
+
+      - name: materialise the project
+        run: bash .github/waqt-sources.sh
+
+      - name: get gradle
+        run: |
+          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q /tmp/gradle.zip -d /opt
+
+      - name: unit tests
+        run: bash .github/waqt-test.sh
+
+      - name: build
+        run: /opt/gradle-8.7/bin/gradle --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waqt-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: publish the apk
+        id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" app/build/outputs/apk/debug/app-debug.apk \
+            --title "Waqt $TAG" \
+            --notes "Debug build from run ${{ github.run_id }}. Install it on the phone, give it notification access, and start the watcher."
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/app-debug.apk"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
