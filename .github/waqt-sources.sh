@@ -13,8 +13,7 @@ EOF
 cat > build.gradle.kts <<'EOF'
 plugins {
 id("com.android.application") version "8.5.2" apply false
-kotlin("android") version "1.9.24" apply false
-}
+kotlin("android") version "1.9.24" apply false}
 EOF
 cat > gradle.properties <<'EOF'
 org.gradle.jvmargs=-Xmx2g
@@ -48,30 +47,8 @@ testOptions { unitTests.isReturnDefaultValues = true }
 dependencies {
 testImplementation("junit:junit:4.13.2")
 }
-EOFcp .github/AndroidManifest.xml app/src/main/AndroidManifest.xml && cat > /dev/null <<'EOF'
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 EOF
+cp .github/AndroidManifest.xml app/src/main/AndroidManifest.xml
 cat > app/src/main/java/dev/noah/waqt/Store.kt <<'EOF'
 package dev.noah.waqt
 
