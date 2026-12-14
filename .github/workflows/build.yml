@@ -49,7 +49,7 @@ jobs:
           fi
 
       - name: materialise the project
-        run: bash .github/waqt-sources.sh
+        run: bash .github/waqt-src.sh
 
       - name: get gradle
         run: |
