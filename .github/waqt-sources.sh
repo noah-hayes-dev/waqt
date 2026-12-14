@@ -46,7 +46,8 @@ testOptions { unitTests.isReturnDefaultValues = true }
 }
 dependencies {
 testImplementation("junit:junit:4.13.2")
-}EOF
+}
+EOF
 cat > app/src/main/java/dev/noah/waqt/Store.kt <<'EOF'
 package dev.noah.waqt
 
