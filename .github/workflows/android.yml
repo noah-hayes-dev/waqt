@@ -19,6 +19,8 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -456,6 +458,10 @@ jobs:
 
               setContentView(root)
               refresh()
+              if (intent?.getBooleanExtra("autostart", false) == true) {
+                Watcher.start(this)
+                thread { Thread.sleep(1500); runOnUiThread { refresh() } }
+              }
             }
 
             private fun button(label: String, onTap: () -> Unit) = Button(this).apply {
@@ -528,7 +534,13 @@ jobs:
           unzip -q /tmp/gradle.zip -d /opt
           /opt/gradle-8.7/bin/gradle --no-daemon assembleDebug
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waqt-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
       - name: publish the apk
+        id: publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -537,3 +549,51 @@ jobs:
             --title "Waqt $TAG" \
             --notes "Debug build from run ${{ github.run_id }}. Install it on the phone, give it notification access, and start the watcher."
           echo "https://github.com/${{ github.repository }}/releases/download/$TAG/app-debug.apk"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  emulator:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: waqt-apk
+          path: apk
+
+      - name: boot, install, notify, capture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r apk/app-debug.apk
+            adb shell pm grant dev.noah.waqt android.permission.POST_NOTIFICATIONS
+            adb shell cmd notification allow_listener dev.noah.waqt/dev.noah.waqt.NotifyListener
+            adb shell am start -n dev.noah.waqt/.MainActivity --ez autostart true
+            sleep 6
+            adb shell cmd notification post -S bigtext -t "Uber" waqtci "Driver is outside at 7:30"
+            sleep 6
+            adb shell cmd notification post -S bigtext -t "Banque Misr" waqtci2 "Payment due tomorrow at 11:00"
+            sleep 70
+            adb exec-out screencap -p > screen-1.png
+            adb shell am start -n dev.noah.waqt/.MainActivity
+            sleep 4
+            adb exec-out screencap -p > screen-2.png
+            adb logcat -d > logcat.txt || true
+            grep -iE "FATAL|AndroidRuntime|dev.noah.waqt" logcat.txt | tail -40 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waqt-screen
+          path: |
+            screen-1.png
+            screen-2.png
+            logcat.txt
+
+      - name: attach the screenshots to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ needs.apk.outputs.tag }}" screen-1.png screen-2.png --clobber
