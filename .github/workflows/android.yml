@@ -227,78 +227,67 @@ jobs:
           package dev.noah.waqt
 
           import java.util.Calendar
-          import java.util.TimeZone
           import kotlin.math.abs
           import kotlin.math.acos
-          import kotlin.math.asin
-          import kotlin.math.atan
-          import kotlin.math.atan2
           import kotlin.math.cos
-          import kotlin.math.floor
           import kotlin.math.sin
           import kotlin.math.tan
 
           /**
-           * The five times, computed on the device. No network, no key, no excuse for a
-           * wrong time: the same solar geometry the web app uses, in Kotlin, with the
-           * Egyptian authority's angles. Pure functions so they can be tested on the JVM.
+           * The five times, computed on the device with the NOAA solar equations and the
+           * Egyptian authority's angles. No network, no key, no excuse for a wrong time.
+           * Pure, so a JVM test can hold it to the published values.
            */
           object Prayers {
             data class Times(val fajr: Int, val dhuhr: Int, val asr: Int, val maghrib: Int, val isha: Int)
 
             private const val FAJR_ANGLE = 19.5
             private const val ISHA_ANGLE = 17.5
+            private const val SUNRISE_ANGLE = 0.833
 
             private fun rad(d: Double) = d * Math.PI / 180.0
             private fun deg(r: Double) = r * 180.0 / Math.PI
 
-            private fun julian(y: Int, m: Int, d: Int): Double {
-              var yy = y; var mm = m
-              if (mm <= 2) { yy -= 1; mm += 12 }
-              val a = floor(yy / 100.0)
-              val b = 2 - a + floor(a / 4.0)
-              return floor(365.25 * (yy + 4716)) + floor(30.6001 * (mm + 1)) + d + b - 1524.5
+            private fun dayOfYear(y: Int, m: Int, d: Int): Int {
+              val cal = Calendar.getInstance()
+              cal.set(y, m - 1, d)
+              return cal.get(Calendar.DAY_OF_YEAR)
             }
 
-            private fun sunPosition(jd: Double): Pair<Double, Double> {
-              val d = jd - 2451545.0
-              val g = rad((357.529 + 0.98560028 * d) % 360.0)
-              val q = (280.459 + 0.98564736 * d) % 360.0
-              val L = rad((q + 1.915 * sin(g) + 0.020 * sin(2 * g)) % 360.0)
-              val e = rad(23.439 - 0.00000036 * d)
-              val ra = deg(atan2(cos(e) * sin(L), cos(L))) / 15.0
-              val dec = deg(asin(sin(e) * sin(L)))
-              return Pair((ra + 24) % 24, dec)
+            /** NOAA: equation of time in minutes, and solar declination in radians */
+            private fun solar(doy: Int): Pair<Double, Double> {
+              val g = 2.0 * Math.PI / 365.0 * (doy - 1)
+              val eq = 229.18 * (0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g)
+                - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g))
+              val dec = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g)
+                - 0.006758 * cos(2 * g) + 0.000907 * sin(2 * g)
+                - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g)
+              return Pair(eq, dec)
             }
 
-            private fun hourAngle(angle: Double, lat: Double, dec: Double): Double? {
-              val cosH = (sin(rad(-angle)) - sin(rad(lat)) * sin(rad(dec))) / (cos(rad(lat)) * cos(rad(dec)))
-              if (cosH > 1 || cosH < -1) return null
-              return deg(acos(cosH)) / 15.0
+            /** minutes from solar noon to the moment the sun is at this altitude */
+            private fun offset(altitudeDeg: Double, lat: Double, dec: Double): Double? {
+              val c = (sin(rad(altitudeDeg)) - sin(rad(lat)) * sin(dec)) / (cos(rad(lat)) * cos(dec))
+              if (c > 1 || c < -1) return null
+              return 4.0 * deg(acos(c))
             }
 
-            /** minutes after local midnight, using the zone's offset in minutes */
             fun times(y: Int, m: Int, d: Int, lat: Double, lon: Double, tzOffsetMinutes: Int): Times? {
-              val jd = julian(y, m, d) - lon / (15.0 * 24.0)
-              val (ra, dec) = sunPosition(jd)
-              val noonUtc = 12.0 - ra - lon / 15.0
-              val fajr = hourAngle(FAJR_ANGLE, lat, dec) ?: return null
-              val isha = hourAngle(ISHA_ANGLE, lat, dec) ?: return null
-              val sunrise = hourAngle(0.833, lat, dec) ?: return null
-              val asrAngle = deg(atan(1.0 / (1.0 + tan(rad(abs(lat - dec))))))
-              // asr is an altitude above the horizon, so the sign is the opposite of fajr's
-              val asr = hourAngle(-asrAngle, lat, dec) ?: return null
-              fun toMinutes(hoursUtc: Double): Int {
-                val local = hoursUtc + tzOffsetMinutes / 60.0
-                val mins = Math.round(local * 60.0).toInt()
-                return ((mins % 1440) + 1440) % 1440
-              }
+              val doy = dayOfYear(y, m, d)
+              val (eq, dec) = solar(doy)
+              val noon = 720.0 - 4.0 * lon - eq + tzOffsetMinutes
+              val fajr = offset(-FAJR_ANGLE, lat, dec) ?: return null
+              val isha = offset(-ISHA_ANGLE, lat, dec) ?: return null
+              val rise = offset(-SUNRISE_ANGLE, lat, dec) ?: return null
+              val asrAlt = deg(kotlin.math.atan(1.0 / (1.0 + tan(abs(rad(lat) - dec)))))
+              val asr = offset(asrAlt, lat, dec) ?: return null
+              fun round(x: Double): Int = ((Math.round(x).toInt() % 1440) + 1440) % 1440
               return Times(
-                fajr = toMinutes(noonUtc - fajr),
-                dhuhr = toMinutes(noonUtc),
-                asr = toMinutes(noonUtc + asr),
-                maghrib = toMinutes(noonUtc + sunrise),
-                isha = toMinutes(noonUtc + isha),
+                fajr = round(noon - fajr),
+                dhuhr = round(noon),
+                asr = round(noon + asr),
+                maghrib = round(noon + rise),
+                isha = round(noon + isha),
               )
             }
 
