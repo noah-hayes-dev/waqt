@@ -46,12 +46,12 @@ if (c > 1 || c < -1) return null
 return 4.0 * deg(acos(c))
 }
 
-fun times(y: Int, m: Int, d: Int, lat: Double, lon: Double, tzOffsetMinutes: Int): Times? {
+fun times(y: Int, m: Int, d: Int, lat: Double, lon: Double, tzOffsetMinutes: Int, fajrAngle: Double = FAJR_ANGLE, ishaAngle: Double = ISHA_ANGLE): Times? {
 val doy = dayOfYear(y, m, d)
 val (eq, dec) = solar(doy)
 val noon = 720.0 - 4.0 * lon - eq + tzOffsetMinutes
-val fajr = offset(-FAJR_ANGLE, lat, dec) ?: return null
-val isha = offset(-ISHA_ANGLE, lat, dec) ?: return null
+val fajr = offset(-fajrAngle, lat, dec) ?: return null
+val isha = offset(-ishaAngle, lat, dec) ?: return null
 val rise = offset(-SUNRISE_ANGLE, lat, dec) ?: return null
 val asrAlt = deg(kotlin.math.atan(1.0 / (1.0 + tan(abs(rad(lat) - dec)))))
 val asr = offset(asrAlt, lat, dec) ?: return null
