@@ -1,6 +1,8 @@
 package dev.noah.waqt
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -18,15 +20,18 @@ import java.util.Calendar
 import kotlin.concurrent.thread
 
 /**
-* One screen, in the order his day happens: the alarm first, then the day, then what it
+* One screen, in the order his day happens: the alarm first, then his day, then what it
 * noticed and decided. The prayer clock is the backdrop, not the whole screen.
+* First run is three steps, in the order that makes them possible.
 */
 class MainActivity : Activity() {
 private lateinit var list: LinearLayout
 private lateinit var status: TextView
 private lateinit var alarmLine: TextView
+private lateinit var alarmSub: TextView
 private lateinit var dayBox: LinearLayout
 private lateinit var backdrop: TextView
+private var onboarding = false
 
 override fun onCreate(savedInstanceState: Bundle?) {
 super.onCreate(savedInstanceState)
@@ -34,60 +39,110 @@ Thread.setDefaultUncaughtExceptionHandler { _, e ->
 Store.setDecision(this, Crash.line(e))
 android.os.Process.killProcess(android.os.Process.myPid())
 }
-val root = LinearLayout(this).apply {
+if (Prefs.onboarded(this)) showMain() else showOnboarding()
+if (intent?.getBooleanExtra("autostart", false) == true) {
+try { Watcher.start(this) } catch (_: Throwable) {}
+}
+}
+
+private fun column() = LinearLayout(this).apply {
 orientation = LinearLayout.VERTICAL
 setPadding(36, 48, 36, 24)
 setBackgroundColor(0xFFF6F7F9.toInt())
 }
 
-root.addView(TextView(this).apply {
-text = "وقت"
-textSize = 20f
-setTextColor(0xFF0B6B58.toInt())
-})
+private fun label(s: String, size: Float, color: Int) = TextView(this).apply {
+text = s
+textSize = size
+setTextColor(color)
+}
 
-// ---- the alarm, first thing on the screen ----
+private fun button(label: String, onTap: () -> Unit) = Button(this).apply {
+text = label
+textSize = 15f
+setOnClickListener { onTap() }
+}
+
+private fun hasNotifAccess(): Boolean =
+Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains(packageName) == true
+
+// ---------------------------------------------------------------- first run
+
+private fun showOnboarding() {
+onboarding = true
+val root = column()
+root.addView(label("وقت", 26f, 0xFF0B6B58.toInt()))
+root.addView(label("تلات خطوات، وبعدها التطبيق يعرف يشتغل لوحده من غير ما تفتحه.", 15f, 0xFF444444.toInt()).apply { setPadding(0, 10, 0, 22) })
+
+val notif = hasNotifAccess()
+val exact = AlarmScheduler.canBeExact(this)
+val alarm = Store.alarmOn(this)
+val steps = Onboard.steps(notif, exact, alarm)
+
+for (s in steps) {
+val mark = if (s.done) "✓  " else "•  "
+val required = if (s.required) "" else "  (اختياري)"
+root.addView(button(mark + s.title + required) {
+when (s.key) {
+Onboard.NOTIFY -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+Onboard.EXACT -> openExactSettings()
+else -> pickAlarmTime()
+}
+})
+}
+
+root.addView(label(Onboard.line(notif, alarm), 15f, 0xFF33404A.toInt()).apply { setPadding(0, 20, 0, 12) })
+
+if (Onboard.ready(notif, alarm)) {
+root.addView(button("ابدأ") {
+Prefs.setOnboarded(this, true)
+showMain()
+})
+} else {
+root.addView(label("لما الخطوتين المطلوبين يخلصوا، الزرار هنا يفتح التطبيق.", 13f, 0xFF777777.toInt()))
+}
+setContentView(root)
+}
+
+private fun openExactSettings() {
+if (Build.VERSION.SDK_INT >= 31) {
+try {
+startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + packageName)))
+} catch (_: Throwable) {}
+}
+}
+
+// ---------------------------------------------------------------- the app
+
+private fun showMain() {
+onboarding = false
+val root = column()
+root.addView(label("وقت", 20f, 0xFF0B6B58.toInt()))
+
 val alarmCard = LinearLayout(this).apply {
 orientation = LinearLayout.VERTICAL
-setPadding(0, 18, 0, 18)
+setPadding(0, 14, 0, 14)
 }
-alarmLine = TextView(this).apply {
-textSize = 44f
-setTextColor(0xFF0B2E27.toInt())
-}
+alarmLine = label("", 44f, 0xFF0B2E27.toInt())
 alarmCard.addView(alarmLine)
-alarmCard.addView(TextView(this).apply {
-textSize = 13f
-setTextColor(0xFF66707A.toInt())
-setPadding(0, 4, 0, 10)
-id = android.R.id.text1
-})
+alarmSub = label("", 13f, 0xFF66707A.toInt())
+alarmSub.setPadding(0, 4, 0, 10)
+alarmCard.addView(alarmSub)
 alarmCard.addView(button("تشغيل / إطفاء المنبه") {
-if (Store.alarmOn(this)) {
-AlarmScheduler.cancel(this)
-} else {
-AlarmScheduler.set(this, Store.alarmHour(this), Store.alarmMinute(this))
-}
+if (Store.alarmOn(this)) AlarmScheduler.cancel(this) else AlarmScheduler.set(this, Store.alarmHour(this), Store.alarmMinute(this))
 refresh()
 })
 alarmCard.addView(button("غيّر ميعاد المنبه") { pickAlarmTime() })
 root.addView(alarmCard)
 
-// ---- his day ----
-root.addView(TextView(this).apply {
-text = "يومك"
-textSize = 15f
-setTextColor(0xFF0B6B58.toInt())
-setPadding(0, 6, 0, 6)
-})
+root.addView(button("المدينة: " + Cities.byId(Prefs.cityId(this)).ar) { pickCity() })
+
+root.addView(label("يومك", 15f, 0xFF0B6B58.toInt()).apply { setPadding(0, 10, 0, 6) })
 dayBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 root.addView(dayBox)
 
-status = TextView(this).apply {
-textSize = 14f
-setTextColor(0xFF444444.toInt())
-setPadding(0, 16, 0, 12)
-}
+status = label("", 14f, 0xFF444444.toInt())
+status.setPadding(0, 14, 0, 10)
 root.addView(status)
 
 root.addView(button("افتح إذن قراءة الإشعارات") {
@@ -115,78 +170,53 @@ list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 val scroll = ScrollView(this).apply { addView(list) }
 root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-backdrop = TextView(this).apply {
-textSize = 13f
-setTextColor(0xFF9AA3AB.toInt())
-gravity = Gravity.CENTER
-setPadding(0, 10, 0, 0)
-}
+backdrop = label("", 13f, 0xFF9AA3AB.toInt())
+backdrop.gravity = Gravity.CENTER
+backdrop.setPadding(0, 10, 0, 0)
 root.addView(backdrop)
 
 setContentView(root)
 refresh()
-if (intent?.getBooleanExtra("autostart", false) == true) {
-Watcher.start(this)
-thread { Thread.sleep(1500); runOnUiThread { refresh() } }
-}
 }
 
-private fun button(label: String, onTap: () -> Unit) = Button(this).apply {
-text = label
-textSize = 15f
-setOnClickListener { onTap() }
+private fun pickCity() {
+val names = Array(Cities.ALL.size) { i -> Cities.ALL[i].ar }
+AlertDialog.Builder(this)
+.setTitle("المدينة")
+.setItems(names) { _, which ->
+Prefs.setCityId(this, Cities.ALL[which].id)
+showMain()
+if (Store.alarmOn(this)) AlarmScheduler.set(this, Store.alarmHour(this), Store.alarmMinute(this))
+}
+.show()
 }
 
 private fun pickAlarmTime() {
-// One tap through the usual mornings rather than a time picker.
-val options = listOf(6 to 0, 6 to 30, 7 to 0, 7 to 30, 8 to 0, 8 to 30, 9 to 0)
-val here = Store.alarmHour(this) to Store.alarmMinute(this)
-val i = options.indexOf(here)
-val next = options[(i + 1) % options.size]
-AlarmScheduler.set(this, next.first, next.second)
-refresh()
+TimePickerDialog(this, { _, h, m ->
+AlarmScheduler.set(this, h, m)
+if (onboarding) showOnboarding() else refresh()
+}, Store.alarmHour(this), Store.alarmMinute(this), true).show()
 }
 
 private fun refresh() {
-val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains(packageName) == true
 val hour = Store.alarmHour(this)
 val minute = Store.alarmMinute(this)
 val on = Store.alarmOn(this)
 alarmLine.text = Alarm.label(hour, minute) + if (on) "" else " · مطفي"
-val sub = (findViewById<TextView>(android.R.id.text1))
-if (sub != null) {
-val exact = AlarmScheduler.canBeExact(this)
-val refused = Alarm.refusedLine(exact)
-sub.text = if (refused != null) refused else if (on) "المنبه شغال" else "المنبه مطفي"
-if (refused != null) {
-sub.setOnClickListener {
-if (Build.VERSION.SDK_INT >= 31) {
-try {
-startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + packageName)))
-} catch (_: Throwable) {}
-}
-}
-}
-}
+val refused = Alarm.refusedLine(AlarmScheduler.canBeExact(this))
+alarmSub.text = refused ?: if (on) "المنبه شغال" else "المنبه مطفي"
+if (refused != null) alarmSub.setOnClickListener { openExactSettings() }
 
 dayBox.removeAllViews()
 val now = Calendar.getInstance()
-val times = Prayers.forCalendar(now, 31.2001, 29.9187)
+val city = Cities.byId(Prefs.cityId(this))
+val times = Cities.times(now, city)
 val minuteOfDay = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
 if (times == null) {
-dayBox.addView(TextView(this).apply {
-text = "مش قادر أحسب مواعيد النهاردة."
-textSize = 14f
-setTextColor(0xFF777777.toInt())
-})
+dayBox.addView(label("مش قادر أحسب مواعيد النهاردة في " + city.ar, 14f, 0xFF777777.toInt()))
 } else {
 for (line in Day.lines(times)) {
-dayBox.addView(TextView(this).apply {
-text = line
-textSize = 15f
-setTextColor(0xFF33404A.toInt())
-setPadding(0, 4, 0, 4)
-})
+dayBox.addView(label(line, 15f, 0xFF33404A.toInt()).apply { setPadding(0, 4, 0, 4) })
 }
 val next = Day.next(times, minuteOfDay)
 backdrop.text = if (next == null) "خلص النهاردة على العشاء"
@@ -194,7 +224,7 @@ else "فاضل " + Speak.span(next.second - minuteOfDay) + " على " + Speak.pr
 }
 
 status.text = buildString {
-append(if (enabled) "بيقرا إشعاراتك." else "مش مقروش لسه: افتح الإذن من الزرار.")
+append(if (hasNotifAccess()) "بيقرا إشعاراتك." else "مش مقروش لسه: افتح الإذن من الزرار.")
 append("\n")
 append(Model.status(Store.key(this@MainActivity)))
 val d = Store.decision(this@MainActivity)
@@ -206,22 +236,17 @@ status.setTextColor(if (Store.decision(this).startsWith("CRASH")) 0xFF8C1D18.toI
 list.removeAllViews()
 val items = Store.notices(this)
 if (items.isEmpty()) {
-list.addView(TextView(this).apply {
-text = "لسه مافيش إشعارات. أول ما واحد يوصل، هتلاقيه هنا."
-textSize = 13f
-setTextColor(0xFF777777.toInt())
-setPadding(0, 10, 0, 0)
-})
+list.addView(label("لسه مافيش إشعارات. أول ما واحد يوصل، هتلاقيه هنا.", 13f, 0xFF777777.toInt()).apply { setPadding(0, 10, 0, 0) })
 }
 for (n in items.take(20)) {
-list.addView(TextView(this).apply {
 val parsed = n.optString("parsed", "")
-text = (if (parsed.isBlank()) "" else "⏱ $parsed\n") +
-n.optString("title") + " — " + n.optString("text")
-textSize = 13f
-setPadding(0, 10, 0, 10)
-})
+list.addView(label((if (parsed.isBlank()) "" else "⏱ " + parsed + "\n") + n.optString("title") + " — " + n.optString("text"), 13f, 0xFF33404A.toInt()).apply { setPadding(0, 10, 0, 10) })
 }
+}
+
+override fun onResume() {
+super.onResume()
+if (onboarding) showOnboarding()
 }
 
 private fun think() {
