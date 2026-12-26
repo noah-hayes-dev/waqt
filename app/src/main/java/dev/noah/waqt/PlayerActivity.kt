@@ -184,7 +184,7 @@ class PlayerActivity : Activity() {
 
     private fun refresh() {
         val svc = PlayerService.current
-        val playing = svc?.isPlaying == true
+        val playing = svc?.isPlaying() == true
         big.text = if (playing) "❚❚" else "▶"
         val d = svc?.duration() ?: 0
         val pos = svc?.position() ?: 0

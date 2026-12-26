@@ -38,7 +38,7 @@ class PlayerService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             val p = player ?: return
-            if (p.isPlaying) {
+            if (p.isPlaying()) {
                 val now = System.currentTimeMillis()
                 if (now - lastSave > 4000) {
                     lastSave = now
@@ -132,7 +132,7 @@ class PlayerService : Service() {
         handler.post(tick)
     }
 
-    fun isPlaying(): Boolean = player?.isPlaying == true
+    fun isPlaying(): Boolean = player?.isPlaying() == true
 
     fun position(): Int = try {
         player?.currentPosition ?: 0
@@ -154,7 +154,7 @@ class PlayerService : Service() {
 
     fun pause() {
         player?.let {
-            if (it.isPlaying) it.pause()
+            if (it.isPlaying()) it.pause()
             Prefs.saveAudio(this, slug, it.currentPosition)
         }
         state()
@@ -163,7 +163,7 @@ class PlayerService : Service() {
 
     fun resume() {
         player?.let {
-            if (!it.isPlaying) it.start()
+            if (!it.isPlaying()) it.start()
         }
         state()
         notifyNow()
@@ -177,7 +177,7 @@ class PlayerService : Service() {
 
     private fun state() {
         val p = player ?: return
-        val playing = p.isPlaying
+        val playing = p.isPlaying()
         session?.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
