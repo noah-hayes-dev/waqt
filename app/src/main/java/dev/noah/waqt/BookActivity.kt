@@ -13,8 +13,8 @@ import android.widget.TextView
 
 /**
  * One book, natively: the cover, who wrote it, what it is, and its chapters.
- * The reader opens from here in the next slice; until then a tap says so rather
- * than pretending to work.
+ * A chapter opens the reader; Listen opens the player, and only when the
+ * manifest has a recording for this book.
  */
 class BookActivity : Activity() {
 

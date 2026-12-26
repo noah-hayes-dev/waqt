@@ -50,6 +50,12 @@ class ReaderActivity : Activity() {
         }
         bar.addView(chip("←") { finish() })
         bar.addView(titleView)
+        if (Library.find(slug)?.audio?.isNotEmpty() == true) {
+            bar.addView(chip("Listen") {
+                startActivity(android.content.Intent(this, PlayerActivity::class.java)
+                    .putExtra(PlayerActivity.SLUG, slug))
+            })
+        }
         bar.addView(chip("A−") { setFont(Prefs.fontSp(this) - 1f) })
         bar.addView(chip("A+") { setFont(Prefs.fontSp(this) + 1f) })
         bar.addView(chip("◐") { toggleTheme() })
