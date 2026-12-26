@@ -59,8 +59,28 @@ jobs:
       - name: unit tests
         run: bash .github/waqt-test.sh
 
+      - name: keystore
+        env:
+          WAQT_KEYSTORE_B64: ${{ secrets.WAQT_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$WAQT_KEYSTORE_B64" ]; then
+            printf '%s' "$WAQT_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/waqt.p12"
+            echo "WAQT_KEYSTORE=$RUNNER_TEMP/waqt.p12" >> "$GITHUB_ENV"
+            echo "keystore decoded from the secret"
+          else
+            echo "no keystore secret: this build is signed by the debug key and will not update in place"
+          fi
+
       - name: build
+        env:
+          WAQT_STORE_PASSWORD: ${{ secrets.WAQT_STORE_PASSWORD }}
+          WAQT_KEY_ALIAS: ${{ secrets.WAQT_KEY_ALIAS }}
+          WAQT_KEY_PASSWORD: ${{ secrets.WAQT_KEY_PASSWORD }}
         run: /opt/gradle-8.7/bin/gradle --no-daemon assembleDebug
+
+      - name: signing certificate
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | head -6
 
       - uses: actions/upload-artifact@v4
         with:
