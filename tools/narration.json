@@ -1,0 +1,49 @@
+{
+ "a-christmas-carol": {
+  "title": "A Christmas Carol",
+  "author": "Charles Dickens",
+  "desc": "Marley is dead, and Scrooge will not let it soften him. Then three ghosts take him through his own past, present and future in one night. The whole book in one file, five staves, about three hours.",
+  "ready": true,
+  "episode": 14,
+  "pub": "Sat, 26 Dec 2026 12:00:00 GMT",
+  "tracks": [
+   {
+    "lang": "en",
+    "label": "English",
+    "dir": "ltr",
+    "file": "audio/a-christmas-carol/a-christmas-carol.mp3",
+    "url": "",
+    "bytes": 90342997,
+    "seconds": 11293,
+    "chapters": [
+     {
+      "t": "Stave One: Marley's Ghost",
+      "s": 0,
+      "d": 2574.32
+     },
+     {
+      "t": "Stave Two: The First of the Three Spirits",
+      "s": 2574.32,
+      "d": 2432.2
+     },
+     {
+      "t": "Stave Three: The Second of the Three Spirits",
+      "s": 5006.52,
+      "d": 3320.68
+     },
+     {
+      "t": "Stave Four: The Last of the Spirits",
+      "s": 8327.2,
+      "d": 2087.24
+     },
+     {
+      "t": "Stave Five: The End of It",
+      "s": 10414.44,
+      "d": 878.28
+     }
+    ],
+    "captions": "captions/a-christmas-carol.en.vtt"
+   }
+  ]
+ }
+}
