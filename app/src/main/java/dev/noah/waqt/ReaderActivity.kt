@@ -168,7 +168,7 @@ class ReaderActivity : Activity() {
         titleView.setTextColor(Color.parseColor(if (dark) "#8f8375" else "#6f6252"))
         page.setText(chapters.getOrNull(index)?.text ?: "", Prefs.fontSp(this), ink(), serif(), page.offset())
         for (i in 0 until bar.childCount) {
-            (bar.getChildAt(i) as? TextView)?.setTextColor(if (dark) "#d9cfc0" else "#3a2f26")
+            (bar.getChildAt(i) as? TextView)?.setTextColor(Color.parseColor(if (dark) "#d9cfc0" else "#3a2f26"))
         }
     }
 
