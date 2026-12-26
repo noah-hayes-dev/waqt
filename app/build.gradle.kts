@@ -9,8 +9,8 @@ defaultConfig {
 applicationId = "dev.noah.waqt"
 minSdk = 26
 targetSdk = 34
-versionCode = 4
-versionName = "1.2.0"
+versionCode = 5
+versionName = "1.3.0"
 }
 // One keystore, kept only in an Actions secret, so every build carries the same
 // signature and a phone can update the app in place instead of refusing it.

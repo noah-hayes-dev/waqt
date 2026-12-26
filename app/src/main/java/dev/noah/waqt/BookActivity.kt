@@ -88,10 +88,22 @@ class BookActivity : Activity() {
 
         if (book.audio.isNotEmpty()) {
             root.addView(TextView(this).apply {
-                text = if (book.audioLabel.isNotEmpty()) book.audioLabel else "Recorded"
-                setTextColor(accent)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setPadding(0, 0, 0, dp(16))
+                text = "▶  Listen" + if (book.audioLabel.isNotEmpty()) " · " + book.audioLabel else ""
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                gravity = android.view.Gravity.CENTER
+                setPadding(dp(18), dp(14), dp(18), dp(14))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setColor(accent)
+                }
+                setOnClickListener {
+                    startActivity(android.content.Intent(this@BookActivity, PlayerActivity::class.java)
+                        .putExtra(PlayerActivity.SLUG, book.slug))
+                }
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(18)
             })
         }
 

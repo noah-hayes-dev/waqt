@@ -47,6 +47,12 @@ object Prefs {
         return Pair(ch, off)
     }
 
+    fun audio(c: Context, slug: String): Long = sp(c).getLong("audio:" + slug, 0L)
+
+    fun saveAudio(c: Context, slug: String, ms: Int) {
+        sp(c).edit().putLong("audio:" + slug, ms.toLong()).apply()
+    }
+
     fun savePosition(c: Context, slug: String, chapter: Int, offset: Int) {
         sp(c).edit().putString("at:" + slug, "$chapter:$offset").apply()
     }

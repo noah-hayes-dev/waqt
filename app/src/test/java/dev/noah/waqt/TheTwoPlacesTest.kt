@@ -40,6 +40,9 @@ class TheTwoPlacesTest {
         assertTrue(m.contains(".MainActivity"))
         assertTrue(m.contains(".BookActivity"))
         assertTrue(m.contains(".ReaderActivity"))
+        assertTrue(m.contains(".PlayerActivity"))
+        assertTrue(m.contains(".PlayerService"))
+        assertTrue(m.contains("mediaPlayback"))
         assertTrue(m.contains("android.permission.INTERNET"))
         for (gone in listOf("BootReceiver", "NotifyListener", "RingActivity", "Watcher", "ShelfActivity")) {
             assertFalse("$gone is back in the manifest", m.contains(gone))
