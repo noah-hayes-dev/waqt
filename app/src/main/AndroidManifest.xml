@@ -12,6 +12,11 @@
         android:supportsRtl="true">
 
         <activity
+            android:name=".ReaderActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity
             android:name=".BookActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />

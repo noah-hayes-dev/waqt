@@ -10,7 +10,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 
 /**
  * One book, natively: the cover, who wrote it, what it is, and its chapters.
@@ -103,7 +102,7 @@ class BookActivity : Activity() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setPadding(0, 0, 0, dp(8))
             })
-            book.chapters.forEach { chapter ->
+            book.chapters.forEachIndexed { i, chapter ->
                 root.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, dp(14), 0, dp(14))
@@ -122,8 +121,9 @@ class BookActivity : Activity() {
                             ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     })
                     setOnClickListener {
-                        Toast.makeText(this@BookActivity,
-                            "The reader is the next slice.", Toast.LENGTH_SHORT).show()
+                        startActivity(android.content.Intent(this@BookActivity, ReaderActivity::class.java)
+                            .putExtra(ReaderActivity.SLUG, book.slug)
+                            .putExtra(ReaderActivity.CHAPTER, i))
                     }
                 })
             }

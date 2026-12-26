@@ -39,6 +39,7 @@ class TheTwoPlacesTest {
         val m = read("app/src/main/AndroidManifest.xml")
         assertTrue(m.contains(".MainActivity"))
         assertTrue(m.contains(".BookActivity"))
+        assertTrue(m.contains(".ReaderActivity"))
         assertTrue(m.contains("android.permission.INTERNET"))
         for (gone in listOf("BootReceiver", "NotifyListener", "RingActivity", "Watcher", "ShelfActivity")) {
             assertFalse("$gone is back in the manifest", m.contains(gone))
