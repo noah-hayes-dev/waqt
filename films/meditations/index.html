@@ -66,6 +66,8 @@
   .plate .pr { width: 44px; height: 1px; background: rgba(242,231,212,.35); margin: 10px 0 9px; }
   .plate .ps { font-family: var(--serif); font-size: 13px; color: rgba(242,231,212,.66); margin: 0; }
   .plate iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .plate.film { background: #0d0906; }
+  .plate.film video { width: 100%; height: 100%; display: block; object-fit: contain; background: #0d0906; }
 
   .play {
     position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
@@ -145,23 +147,15 @@
     <a class="back" href="../../library/">Library →</a>
   </header>
 
-  <p class="kicker">Film 01 · in production</p>
+  <p class="kicker">Film 01</p>
   <h1>Meditations</h1>
   <p class="sub">Marcus Aurelius, notes to himself, 170–180 AD</p>
-  <p class="meta">7 min · English narration</p>
+  <p class="meta">6:30 · English narration</p>
 
-  <figure class="plate" data-slot style="margin:0">
-    <div class="inner">
-      <p class="pk">A book that was never meant to be read</p>
-      <p class="pt">Meditations</p>
-      <span class="pr"></span>
-      <p class="ps">Marcus Aurelius · notes to himself</p>
-    </div>
-    <button class="play" type="button" data-yt="" aria-label="Play the film" hidden>
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-    </button>
+  <figure class="plate film" data-slot style="margin:0">
+    <video controls playsinline preload="metadata" src="meditations.mp4"></video>
   </figure>
-  <p class="status" id="status">The film is being finished. It plays here. <a href="https://www.youtube.com/channel/UCZu03NRjHSsPgxuquot4Qkw" rel="noopener">The channel ↗</a></p>
+  <p class="status" id="status">Meditations · Marcus Aurelius, notes to himself, 170–180 AD · 6:30</p>
 
   <section>
     <h2>The book</h2>
