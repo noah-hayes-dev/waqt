@@ -131,7 +131,10 @@
   .big { font-size: 34px; font-weight: 700; color: var(--accent); direction: ltr; text-align: center; font-variant-numeric: tabular-nums; }
   .big.small { font-size: 24px; }
   .sub { text-align: center; font-size: 18px; }
-  .iso { font-family: var(--mono); font-size: 12px; color: var(--muted); direction: ltr; text-align: center; margin-top: 4px; }
+  .iso { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .iso summary { cursor: pointer; list-style: none; font-size: 12px; color: var(--muted); }
+  .iso summary::-webkit-details-marker { display: none; }
+  .iso code { font-family: var(--mono); direction: ltr; display: inline-block; margin: 6px 0 0; }
   .assume { background: #fdf7ec; color: #7a4b00; border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-top: 12px; }
   .assume.ok { background: var(--accent-soft); color: var(--accent); }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
@@ -314,7 +317,7 @@ const T = {
     offline: 'بيشتغل من غير إنترنت. الجملة بتتحلل على جهازك.',
     method: 'الحساب',
     reminder: 'فكرني', saved: 'اتسجّل',
-    copy: 'انسخ', copied: 'اتنسخ',
+    copy: 'انسخ', copied: 'اتنسخ', exactTime: 'التوقيت الدقيق', del: 'امسح التذكير',
     footNote: 'وقت مش بيسجّل حاجة على سيرفر، ومفيش حساب.',
     remNote: 'التذكير بيوصلك عن طريق التقويم: دوس «التقويم» في التذكير، والتقويم هيفضل شغال حتى لو التطبيق مقفول. التنبيه جوه التطبيق بييجي بس والتطبيق مفتوح.',
     purpose: 'مواقيت الصلاة، وتقويم، وأي جملة فيها وقت تتحوّل تذكير.',
@@ -359,7 +362,7 @@ const T = {
     method: 'Calculation',
     purpose: 'Prayer times, a calendar, and any sentence with a time turned into a reminder.',
     reminder: 'Remind me', saved: 'Saved',
-    copy: 'Copy', copied: 'Copied',
+    copy: 'Copy', copied: 'Copied', exactTime: 'Exact time', del: 'Delete the reminder',
     footNote: 'Nothing is stored on a server, and there is no account.',
     remNote: 'The reminder reaches you through the calendar: tap «Calendar» on it and it fires with the app closed. The in-app alert only arrives while the app is open.',
     mosqueSame: 'Same as calculation', mosqueAsk: 'My mosque says', mosqueSaved: 'Times follow your mosque',
@@ -824,6 +827,16 @@ function checkFeed() {
     })
     .catch(() => {});
 }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-iso]');
+  if (!b) return;
+  navigator.clipboard.writeText(b.dataset.iso).then(() => {
+    const was = b.textContent;
+    b.textContent = t().copied;
+    setTimeout(() => { b.textContent = was; }, 1400);
+  }).catch(() => {});
+});
+
 el('feedCopy').addEventListener('click', () => {
   navigator.clipboard.writeText(FEED_URL).catch(() => {});
   el('feedCopy').textContent = t().copied;
@@ -912,7 +925,9 @@ function card(m, i) {
     + '<p class="said">«' + esc(m.surface || '') + '»</p>'
     + '<div class="big' + (String(head).length > 12 ? ' small' : '') + '">' + esc(head) + '</div>'
     + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '')
-    + (iso ? '<div class="iso">' + esc(iso) + '</div>' : '')
+    + (iso ? '<details class="iso"><summary>' + t().exactTime + '</summary>'
+        + '<code>' + esc(iso) + '</code> <button class="linkbtn" type="button" data-iso="'
+        + esc(iso) + '">' + t().copy + '</button></details>' : '')
     + note
     + (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '')
     + '</div>';
@@ -998,6 +1013,8 @@ function renderReminders() {
       row.querySelector('.cal').addEventListener('click', () => {
         download(buildIcs(r.phrase || t().reminder, r.ms, [r.iso, 'waqt ' + VERSION]), 'waqt-reminder.ics');
       });
+      row.querySelector('.del').setAttribute('aria-label', t().del);
+      row.querySelector('.del').title = t().del;
       row.querySelector('.del').addEventListener('click', () => {
         setReminders(reminders().filter((x) => x.id !== r.id));
       });
