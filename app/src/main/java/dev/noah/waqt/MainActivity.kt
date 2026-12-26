@@ -1,142 +1,133 @@
 package dev.noah.waqt
 
 import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.FrameLayout
+import android.widget.BaseAdapter
+import android.widget.GridView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Two places, nothing else: the books, and the films.
+ * The library, natively: a grid of covers, drawn from the manifest. No web view,
+ * no page rendering, nothing here that could be mistaken for the site in a frame.
  *
- * Both are the site itself, rendered here, so a book or a film added later
- * appears in the app without a new build. The time tool lives on the website.
+ * Slice one. The book screen opens on a tap; the reader, the player and the films
+ * are the slices that follow.
  */
 class MainActivity : Activity() {
 
-    private lateinit var web: WebView
-    private lateinit var message: TextView
-    private lateinit var booksTab: TextView
-    private lateinit var filmsTab: TextView
+    private lateinit var grid: GridView
+    private lateinit var count: TextView
+    private var books: List<Book> = emptyList()
+
+    private val paper = Color.parseColor("#f1e9dc")
+    private val ink = Color.parseColor("#171310")
+    private val muted = Color.parseColor("#6f6252")
+    private val accent = Color.parseColor("#a8451b")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        books = Library.bundled(this)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF101218.toInt())
+            setBackgroundColor(paper)
+            setPadding(0, dp(18), 0, 0)
         }
 
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(36, 30, 36, 6)
-        }
-        booksTab = tab("الكتب", BOOKS)
-        filmsTab = tab("الأفلام", FILMS)
-        bar.addView(booksTab)
-        bar.addView(filmsTab)
-        root.addView(
-            bar,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        )
+        root.addView(TextView(this).apply {
+            text = "Waqt"
+            setTextColor(ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+            typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+            setPadding(dp(20), 0, dp(20), 0)
+        })
 
-        web = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            setBackgroundColor(0xFF101218.toInt())
+        count = TextView(this).apply {
+            setTextColor(muted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(dp(20), dp(4), dp(20), dp(14))
         }
-        web.webViewClient = object : WebViewClient() {
-            override fun onReceivedError(
-                view: WebView,
-                request: WebResourceRequest,
-                error: WebResourceError
-            ) {
-                if (request.isForMainFrame) showWaiting()
-            }
+        root.addView(count)
 
-            override fun onReceivedHttpError(
-                view: WebView,
-                request: WebResourceRequest,
-                response: android.webkit.WebResourceResponse
-            ) {
-                if (request.isForMainFrame) showWaiting()
-            }
+        grid = GridView(this).apply {
+            numColumns = 3
+            horizontalSpacing = dp(10)
+            verticalSpacing = dp(16)
+            setPadding(dp(16), 0, dp(16), dp(28))
+            clipToPadding = false
+            setBackgroundColor(paper)
+            adapter = GridAdapter()
         }
-
-        message = TextView(this).apply {
-            text = "المكتبة والأفلام هيفتحوا أول ما الموقع يتحدّث.\n\nالموقع من دلوقتي على\nnoah-hayes-dev.github.io/waqt"
-            textSize = 17f
-            setTextColor(0xFFCFC8B8.toInt())
-            setPadding(48, 72, 48, 48)
-            visibility = View.GONE
-        }
-
-        val frame = FrameLayout(this)
-        frame.addView(
-            web,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
-        frame.addView(
-            message,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        )
-        root.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(grid, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         setContentView(root)
-        open(BOOKS)
-    }
+        showCount()
 
-    private fun tab(label: String, url: String) = TextView(this).apply {
-        text = label
-        textSize = 18f
-        setTextColor(0xFFCFC8B8.toInt())
-        setPadding(0, 12, 52, 12)
-        setOnClickListener { open(url) }
-    }
-
-    private fun open(url: String) {
-        message.visibility = View.GONE
-        web.visibility = View.VISIBLE
-        booksTab.setTextColor(if (url == BOOKS) 0xFFF3EEE3.toInt() else 0xFF9C9484.toInt())
-        filmsTab.setTextColor(if (url == FILMS) 0xFFF3EEE3.toInt() else 0xFF9C9484.toInt())
-        web.loadUrl(url)
-    }
-
-    private fun showWaiting() {
-        web.visibility = View.GONE
-        message.visibility = View.VISIBLE
-    }
-
-    @Deprecated("One screen, two places: back goes back inside the page first.")
-    override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
-    }
-
-    override fun onDestroy() {
-        if (::web.isInitialized) {
-            web.loadUrl("about:blank")
-            web.destroy()
+        Library.refresh(this) { fresh ->
+            runOnUiThread {
+                books = fresh
+                (grid.adapter as BaseAdapter).notifyDataSetChanged()
+                showCount()
+            }
         }
-        super.onDestroy()
     }
 
-    companion object {
-        const val BOOKS = "https://noah-hayes-dev.github.io/waqt/library/"
-        const val FILMS = "https://noah-hayes-dev.github.io/waqt/films/"
+    private fun showCount() {
+        count.text = if (books.isEmpty()) "The shelf is loading" else "${books.size} books"
     }
+
+    private inner class GridAdapter : BaseAdapter() {
+        override fun getCount(): Int = books.size
+        override fun getItem(position: Int): Any = books[position]
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val book = books[position]
+            val cell = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            val cover = ImageView(this@MainActivity).apply {
+                setBackgroundColor(Color.parseColor("#e3d8c6"))
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = "Cover of ${book.title} by ${book.author}"
+            }
+            cell.addView(cover, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(150)))
+            cell.addView(TextView(this@MainActivity).apply {
+                text = book.title
+                setTextColor(ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+                setPadding(0, dp(6), 0, 0)
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            cell.addView(TextView(this@MainActivity).apply {
+                text = book.author
+                setTextColor(muted)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            Covers.into(this@MainActivity, cover, book.cover, book.slug)
+            cell.setOnClickListener {
+                startActivity(Intent(this@MainActivity, BookActivity::class.java)
+                    .putExtra(BookActivity.SLUG, book.slug))
+            }
+            return cell
+        }
+    }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 }

@@ -6,9 +6,9 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The app is two places and nothing else. These read the tree so what was taken out
- * stays out: no second activity, no prayer-time machinery, and no signing key in the
- * repository, because the keystore lives in an Actions secret.
+ * The app is native, and these read the tree so it stays that way: no web view,
+ * two screens and one permission, a bundled manifest of the books, and no
+ * signing key in the repository.
  */
 class TheTwoPlacesTest {
 
@@ -24,27 +24,34 @@ class TheTwoPlacesTest {
 
     private fun read(path: String) = File(repo, path).readText()
 
-    @Test fun oneActivityAndOnePermission() {
+    private fun sources(): List<File> =
+        File(repo, "app/src/main/java/dev/noah/waqt").listFiles()!!.filter { it.name.endsWith(".kt") }
+
+    @Test fun nothingRendersAWebPage() {
+        val guilty = sources().filter {
+            val t = it.readText()
+            t.contains("WebView") || t.contains("loadUrl") || t.contains("WebViewClient")
+        }.map { it.name }
+        assertTrue("web rendering is back in: $guilty", guilty.isEmpty())
+    }
+
+    @Test fun twoScreensAndOnePermission() {
         val m = read("app/src/main/AndroidManifest.xml")
         assertTrue(m.contains(".MainActivity"))
+        assertTrue(m.contains(".BookActivity"))
+        assertTrue(m.contains("android.permission.INTERNET"))
         for (gone in listOf("BootReceiver", "NotifyListener", "RingActivity", "Watcher", "ShelfActivity")) {
             assertFalse("$gone is back in the manifest", m.contains(gone))
         }
-        assertTrue(m.contains("android.permission.INTERNET"))
         assertFalse(m.contains("RECEIVE_BOOT_COMPLETED"))
         assertFalse(m.contains("BIND_NOTIFICATION_LISTENER_SERVICE"))
     }
 
-    @Test fun theTwoPlacesAreTheSite() {
-        val k = read("app/src/main/java/dev/noah/waqt/MainActivity.kt")
-        assertTrue(k.contains("https://noah-hayes-dev.github.io/waqt/library/"))
-        assertTrue(k.contains("https://noah-hayes-dev.github.io/waqt/films/"))
-    }
-
-    @Test fun nothingElseIsCompiledIn() {
-        val src = File(repo, "app/src/main/java/dev/noah/waqt").listFiles()!!
-            .map { it.name }.filter { it.endsWith(".kt") }.sorted()
-        assertTrue("sources left: $src", src == listOf("MainActivity.kt"))
+    @Test fun theBooksShipWithTheApp() {
+        val json = read("app/src/main/assets/books.json")
+        val slugs = Regex("\"slug\":").findAll(json).count()
+        assertTrue("bundled manifest holds $slugs books", slugs >= 53)
+        assertTrue(json.contains("a-christmas-carol"))
     }
 
     @Test fun noKeystoreInTheTree() {

@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Two places, books and films, both rendered from the site.
-         The time tool lives on the website, so nothing here reads notifications,
-         rings an alarm or runs at boot. -->
+    <!-- Native screens, no web view anywhere. Slice one is the library grid and
+         the book screen; the reader, the player and the films follow. The books
+         arrive as data from the site, drawn here by our own views. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="وقت"
         android:allowBackup="true"
         android:supportsRtl="true">
+
+        <activity
+            android:name=".BookActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <activity
             android:name=".MainActivity"
