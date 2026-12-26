@@ -21,6 +21,10 @@ on:
     paths:
       - '.github/workflows/build.yml'
       - '.github/waqt-test.sh'
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
 
 permissions:
   contents: write
@@ -71,6 +75,6 @@ jobs:
           TAG="apk-$(date -u +%Y%m%d-%H%M%S)"
           gh release create "$TAG" app/build/outputs/apk/debug/app-debug.apk \
             --title "Waqt $TAG" \
-            --notes "Debug build from run ${{ github.run_id }}. Install it on the phone, give it notification access, and start the watcher."
+            --notes "Debug build from run ${{ github.run_id }}. Books and films, rendered from the site."
           echo "https://github.com/${{ github.repository }}/releases/download/$TAG/app-debug.apk"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
