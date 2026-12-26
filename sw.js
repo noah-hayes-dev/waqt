@@ -43,6 +43,10 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(request.url); } catch (_) { return; }
   if (url.origin !== self.location.origin) return;
 
+  // The shelf runs its own worker, scoped to /waqt/library/. Leave the library
+  // and the book pages out of the tool's cache entirely.
+  if (url.pathname.startsWith('/waqt/library/') || url.pathname.startsWith('/waqt/e/')) return;
+
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)

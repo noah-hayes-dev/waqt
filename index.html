@@ -207,6 +207,7 @@
   <p class="note feednote"><span id="feedNote"></span> · <button class="linkbtn" type="button" id="feedCopy"></button></p>
   <div class="banner" id="feedStale" hidden></div>
   <a class="row films" id="filmsBtn" href="./films/"><span class="nm" id="filmsLabel">أفلام</span><span class="tm" id="filmsValue">فيلم وكتاب ومقاطع</span></a>
+  <a class="row films" id="libBtn" href="./library/"><span class="nm" id="libLabel">المكتبة</span><span class="tm" id="libValue">كتب كاملة، وبعضها مسموع</span></a>
 
   <section class="parse">
     <h2 id="parseLabel">اكتب وقت، وإحنا نحوّله</h2>
@@ -311,6 +312,7 @@ const T = {
     mosqueZero: 'زي الحساب', mosquePlus: 'دقيقة زيادة', mosqueMinus: 'دقيقة أقل',
     feedLabel: 'اشترك في تقويمك', feedValue: 'مرة واحدة',
     filmsLabel: 'أفلام', filmsValue: 'فيلم وكتاب ومقاطع',
+    libLabel: 'المكتبة', libValue: 'كتب كاملة، وبعضها مسموع',
     feedNote: 'التقويم على توقيت الهيئة نفسه، من غير فرق جامعك.', feedCopy: 'انسخ الرابط',
     feedStale: 'اشتراك التقويم بيخلص بعد {n} يوم ومابقاش بيتجدد. لحد ما يتصلّح، استخدم زرار «التقويم» من التطبيق.',
     sayPlaceholder: 'قولّي أي حاجة عن يومك…',
@@ -353,6 +355,7 @@ const T = {
     mosqueZero: 'Same as calculation', mosquePlus: 'minute later', mosqueMinus: 'minute earlier',
     feedLabel: 'Subscribe in your calendar', feedValue: 'once',
     filmsLabel: 'Films', filmsValue: 'a film, a book, six shorts',
+    libLabel: 'Library', libValue: 'full books, some with audio',
     feedNote: 'The calendar keeps the authority’s time, without your mosque’s offset.', feedCopy: 'Copy the link',
     feedStale: 'The calendar subscription runs out in {n} days and has stopped renewing. Until it is fixed, use the «Calendar» button in the app.',
     sayPlaceholder: 'Tell me about your day…',
@@ -556,6 +559,8 @@ function renderTimes() {
   el('feedCopy').textContent = t().feedCopy;
   el('filmsLabel').textContent = t().filmsLabel;
   el('filmsValue').textContent = t().filmsValue;
+  el('libLabel').textContent = t().libLabel;
+  el('libValue').textContent = t().libValue;
   el('buildLine').textContent = t().version + ' ' + VERSION + ' · ' + BUILD_DATE;
   el('mosqueLabel').textContent = mosque ? t().mosqueSaved : t().mosqueAsk;
   el('mosqueValue').textContent = mosqueText();

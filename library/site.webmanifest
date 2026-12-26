@@ -1,0 +1,14 @@
+{
+  "name": "The Open Shelf",
+  "short_name": "Open Shelf",
+  "description": "53 public-domain books, free to read on the page, with narration added one book at a time.",
+  "start_url": "/waqt/library/",
+  "scope": "/waqt/library/",
+  "display": "standalone",
+  "background_color": "#101218",
+  "theme_color": "#101218",
+  "icons": [
+    { "src": "/waqt/library/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/waqt/library/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
