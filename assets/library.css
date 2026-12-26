@@ -15,7 +15,7 @@ img{max-width:100%;display:block}
 header.site{background:var(--cream);border-bottom:1px solid var(--rule)}
 header.site .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px}
 .wordmark{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-size:21px;font-weight:700;text-decoration:none;letter-spacing:.2px}
-.wordmark .mark{width:40px;height:40px;border-radius:10px}
+.wordmark .mark{width:44px;height:44px;border-radius:12px}
 .wordmark .acc{color:var(--fiction)}
 nav.site{display:flex;gap:22px;font-size:15px}
 nav.site a{text-decoration:none;color:var(--ink-soft);padding:8px 0;border-bottom:2px solid transparent}
@@ -82,7 +82,7 @@ footer.site p{margin:0 0 8px}
 @media (max-width:560px){
   header.site .wrap{gap:8px}
   .wordmark .words{display:none}
-  .wordmark .mark{width:34px;height:34px;border-radius:9px}
+  .wordmark .mark{width:38px;height:38px;border-radius:10px}
   nav.site{gap:14px;font-size:14px;flex:0 0 auto}
   nav.site a{padding:8px 0}
 }
