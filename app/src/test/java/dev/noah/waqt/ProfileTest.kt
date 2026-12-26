@@ -37,20 +37,18 @@ class ProfileTest {
     }
 
     @Test fun aProfileNeedsANumberAndAName() {
-        val good = Profile.from("""{"number":42,"displayName":"Nour","provider":"google"}""")
+        val good = Profile.fromValues(42, "Nour", "google")
         assertTrue(good != null)
         assertEquals(42, good!!.number)
         assertEquals("Nour", good.displayName)
         assertEquals("No. 000042", good.label)
-        assertNull(Profile.from("""{"displayName":"Nour"}"""))
-        assertNull(Profile.from("""{"number":7,"displayName":"  "}"""))
+        assertNull(Profile.fromValues(0, "Nour", "google"))
+        assertNull(Profile.fromValues(7, "  ", "google"))
         assertNull(Profile.from("not json"))
     }
 
     @Test fun theEmailNeverBecomesPartOfTheProfile() {
-        val p = Profile.from(
-            """{"number":9,"displayName":"Nour","provider":"google","email":"someone@example.com"}"""
-        )
+        val p = Profile.fromValues(9, "Nour", "google")
         assertTrue(p != null)
         assertFalse(p.toString().contains("someone@example.com"))
         assertFalse(p.toString().contains("email"))

@@ -19,14 +19,27 @@ data class Profile(
 
     companion object {
 
-        /** Parse what the backend returns. A missing or nonsense number is not a profile. */
+        /**
+         * The rule, with no JSON in it: a missing or nonsense number is not a
+         * profile, and a blank name is not a name. Kept separate from [from] so
+         * a unit test can hold the rule without the platform's JSONObject,
+         * which is a stub off the device.
+         */
+        fun fromValues(number: Int, displayName: String, provider: String): Profile? {
+            val name = displayName.trim()
+            if (number < 1 || name.isEmpty()) return null
+            return Profile(number, name, provider)
+        }
+
+        /** Parse what the backend returns. */
         fun from(json: String): Profile? {
             return try {
                 val o = JSONObject(json)
-                val n = o.optInt("number", 0)
-                val name = o.optString("displayName").trim()
-                if (n < 1 || name.isEmpty()) return null
-                Profile(n, name, o.optString("provider"))
+                fromValues(
+                    o.optInt("number", 0),
+                    o.optString("displayName"),
+                    o.optString("provider")
+                )
             } catch (e: Exception) {
                 null
             }
