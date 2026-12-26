@@ -22,10 +22,11 @@ class BookActivity : Activity() {
     private val ink = Color.parseColor("#171310")
     private val muted = Color.parseColor("#6f6252")
     private val accent = Color.parseColor("#a8451b")
+    private var slug = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val slug = intent.getStringExtra(SLUG) ?: ""
+        slug = intent.getStringExtra(SLUG) ?: ""
         val book = Library.find(slug) ?: Library.bundled(this).firstOrNull { it.slug == slug }
 
         val scroll = ScrollView(this).apply { setBackgroundColor(paper) }
@@ -115,28 +116,39 @@ class BookActivity : Activity() {
                 setPadding(0, 0, 0, dp(8))
             })
             book.chapters.forEachIndexed { i, chapter ->
+                val open: () -> Unit = {
+                    startActivity(android.content.Intent(this@BookActivity, ReaderActivity::class.java)
+                        .putExtra(ReaderActivity.SLUG, book.slug)
+                        .putExtra(ReaderActivity.CHAPTER, i))
+                }
+                val number = TextView(this).apply {
+                    text = chapter.n.toString()
+                    setTextColor(accent)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    width = dp(28)
+                }
+                val name = TextView(this).apply {
+                    text = Titles.clean(chapter.title, chapter.n)
+                    setTextColor(ink)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+                    layoutParams = LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
                 root.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, dp(14), 0, dp(14))
-                    addView(TextView(this@BookActivity).apply {
-                        text = chapter.n.toString()
-                        setTextColor(accent)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        width = dp(28)
-                    })
-                    addView(TextView(this@BookActivity).apply {
-                        text = chapter.title
-                        setTextColor(ink)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-                        typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-                        layoutParams = LinearLayout.LayoutParams(0,
-                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    })
-                    setOnClickListener {
-                        startActivity(android.content.Intent(this@BookActivity, ReaderActivity::class.java)
-                            .putExtra(ReaderActivity.SLUG, book.slug)
-                            .putExtra(ReaderActivity.CHAPTER, i))
-                    }
+                    minimumHeight = dp(48)
+                    isClickable = true
+                    isFocusable = true
+                    addView(number)
+                    addView(name)
+                    // The row, and both of its children, open the chapter: a tap
+                    // anywhere on the line works, not only on the gap between
+                    // the number and the title.
+                    setOnClickListener { open() }
+                    number.setOnClickListener { open() }
+                    name.setOnClickListener { open() }
                 })
             }
         }
@@ -145,6 +157,13 @@ class BookActivity : Activity() {
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back from the reader: nothing to redraw, but a log line here
+        // proves in logcat that the screen came back rather than crashed.
+        android.util.Log.d("waqt", "book screen resumed: " + slug)
+    }
 
     companion object {
         const val SLUG = "slug"

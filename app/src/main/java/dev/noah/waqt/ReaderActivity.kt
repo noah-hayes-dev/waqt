@@ -36,6 +36,7 @@ class ReaderActivity : Activity() {
         super.onCreate(savedInstanceState)
         slug = intent.getStringExtra(SLUG) ?: ""
         index = intent.getIntExtra(CHAPTER, 0)
+        android.util.Log.d("waqt", "reader opened: slug=" + slug + " chapter=" + index)
 
         bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -49,6 +50,7 @@ class ReaderActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         bar.addView(chip("←") { finish() })
+        titleView.text = "…"
         bar.addView(titleView)
         if (Library.find(slug)?.audio?.isNotEmpty() == true) {
             bar.addView(chip("Listen") {

@@ -204,12 +204,23 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
             }
+            val frame = FrameLayout(this@MainActivity).apply {
+                setBackgroundColor(Color.parseColor("#e3d8c6"))
+                clipChildren = true
+                clipToPadding = true
+            }
             val cover = ImageView(this@MainActivity).apply {
                 setBackgroundColor(Color.parseColor("#e3d8c6"))
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 contentDescription = "Cover of ${book.title} by ${book.author}"
             }
-            cell.addView(cover, LinearLayout.LayoutParams(
+            // The cover fills a frame of a fixed height and is drawn taller than
+            // the frame, anchored at the top, so every cover has the same height
+            // and the strip of source text at the bottom of the Gutenberg cards
+            // is cropped away instead of showing.
+            frame.addView(cover, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(200), Gravity.TOP))
+            cell.addView(frame, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(150)))
             cell.addView(TextView(this@MainActivity).apply {
                 text = book.title
@@ -219,14 +230,18 @@ class MainActivity : Activity() {
                 setPadding(0, dp(6), 0, 0)
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
-            })
+                height = dp(40)
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)))
             cell.addView(TextView(this@MainActivity).apply {
                 text = book.author
                 setTextColor(muted)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-            })
+                height = dp(16)
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(16)))
             Covers.into(this@MainActivity, cover, book.cover, book.slug)
             cell.setOnClickListener {
                 startActivity(Intent(this@MainActivity, BookActivity::class.java)
