@@ -160,15 +160,15 @@ class MainActivity : Activity() {
             })
             Covers.into(this, poster, film.poster, "film-" + film.slug)
 
-            val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            text.addView(TextView(this).apply {
+            val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            column.addView(TextView(this).apply {
                 text = film.title
                 setTextColor(ink)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
             })
             if (film.sub.isNotEmpty()) {
-                text.addView(TextView(this).apply {
+                column.addView(TextView(this).apply {
                     text = film.sub
                     setTextColor(muted)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -176,14 +176,14 @@ class MainActivity : Activity() {
                 })
             }
             if (film.length.isNotEmpty()) {
-                text.addView(TextView(this).apply {
+                column.addView(TextView(this).apply {
                     text = "▶  " + film.length
                     setTextColor(accent)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     setPadding(0, dp(6), 0, 0)
                 })
             }
-            row.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.setOnClickListener {
                 startActivity(Intent(this, FilmActivity::class.java)
                     .putExtra(FilmActivity.SLUG, film.slug))
