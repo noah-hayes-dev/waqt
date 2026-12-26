@@ -16,6 +16,12 @@ counts, grids or audio block: the build overwrites them.
 * Every number a visitor sees (books, words, how many have audio, podcast episodes) is
   computed by the build from files in this repo. Never type a count by hand.
 
+* `assets/library.css` is one stylesheet shared by every page. Bump the `?v=` number in the
+  page URLs whenever its content changes, and never leave a page on a version older than the
+  CSS it needs: a stale version serves a stale stylesheet. The next time the stylesheet
+  changes at all, the bump goes site-wide in that same commit, so the English and Arabic
+  pages converge on one number instead of drifting apart.
+
 ## Audio
 
 Our own narration lives in `audio/`. Everything else streams a LibriVox volunteer
