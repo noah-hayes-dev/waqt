@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The channel avatar's own field colour, sampled from the avatar itself. -->
+    <color name="ic_launcher_background">#E7F0E8</color>
+</resources>
