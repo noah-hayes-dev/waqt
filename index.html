@@ -92,6 +92,9 @@
   .row.feed .nm { font-weight: 600; }
   .row.feed .tm { font-size: 15px; color: var(--muted); font-weight: 400; }
   .feednote { margin-top: 8px; }
+  .row.films { border-top: 1px solid var(--line); margin-top: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); text-decoration: none; color: inherit; }
+  .row.films .nm { font-weight: 600; color: var(--accent); }
+  .row.films .tm { font-size: 15px; color: var(--muted); font-weight: 400; }
 
   /* the companion, first on the screen */
   .companion { margin-top: 6px; }
@@ -203,6 +206,7 @@
   <a class="row feed" id="feedBtn" href="webcal://noah-hayes-dev.github.io/waqt/waqt.ics" rel="noopener"><span class="nm" id="feedLabel"></span><span class="tm" id="feedValue"></span></a>
   <p class="note feednote"><span id="feedNote"></span> · <button class="linkbtn" type="button" id="feedCopy"></button></p>
   <div class="banner" id="feedStale" hidden></div>
+  <a class="row films" id="filmsBtn" href="./films/"><span class="nm" id="filmsLabel">أفلام</span><span class="tm" id="filmsValue">فيلم وكتاب ومقاطع</span></a>
 
   <section class="parse">
     <h2 id="parseLabel">اكتب وقت، وإحنا نحوّله</h2>
@@ -306,6 +310,7 @@ const T = {
     mosqueHint: 'لو جامعك بيأذن قبل أو بعد الحساب بدقايق، ظبّطها هنا مرة واحدة، ووقت هيوريك وقت جامعك.',
     mosqueZero: 'زي الحساب', mosquePlus: 'دقيقة زيادة', mosqueMinus: 'دقيقة أقل',
     feedLabel: 'اشترك في تقويمك', feedValue: 'مرة واحدة',
+    filmsLabel: 'أفلام', filmsValue: 'فيلم وكتاب ومقاطع',
     feedNote: 'التقويم على توقيت الهيئة نفسه، من غير فرق جامعك.', feedCopy: 'انسخ الرابط',
     feedStale: 'اشتراك التقويم بيخلص بعد {n} يوم ومابقاش بيتجدد. لحد ما يتصلّح، استخدم زرار «التقويم» من التطبيق.',
     sayPlaceholder: 'قولّي أي حاجة عن يومك…',
@@ -347,6 +352,7 @@ const T = {
     mosqueHint: 'If your mosque gives the adhan a few minutes before or after the calculation, set it once here and Waqt shows your mosque’s time.',
     mosqueZero: 'Same as calculation', mosquePlus: 'minute later', mosqueMinus: 'minute earlier',
     feedLabel: 'Subscribe in your calendar', feedValue: 'once',
+    filmsLabel: 'Films', filmsValue: 'a film, a book, six shorts',
     feedNote: 'The calendar keeps the authority’s time, without your mosque’s offset.', feedCopy: 'Copy the link',
     feedStale: 'The calendar subscription runs out in {n} days and has stopped renewing. Until it is fixed, use the «Calendar» button in the app.',
     sayPlaceholder: 'Tell me about your day…',
@@ -548,6 +554,8 @@ function renderTimes() {
   el('feedValue').textContent = t().feedValue;
   el('feedNote').textContent = t().feedNote;
   el('feedCopy').textContent = t().feedCopy;
+  el('filmsLabel').textContent = t().filmsLabel;
+  el('filmsValue').textContent = t().filmsValue;
   el('buildLine').textContent = t().version + ' ' + VERSION + ' · ' + BUILD_DATE;
   el('mosqueLabel').textContent = mosque ? t().mosqueSaved : t().mosqueAsk;
   el('mosqueValue').textContent = mosqueText();

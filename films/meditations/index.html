@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meditations — a Waqt film</title>
+<meta name="description" content="Marcus Aurelius, notes to himself, 170–180 AD. A seven-minute film, the lines worth keeping, and six shorts.">
+<meta name="theme-color" content="#f1e9dc">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta property="og:type" content="video.other">
+<meta property="og:title" content="Meditations — a Waqt film">
+<meta property="og:description" content="Marcus Aurelius, notes to himself, 170–180 AD. A seven-minute film, the lines worth keeping, and six shorts.">
+<meta property="og:image" content="https://noah-hayes-dev.github.io/waqt/films/meditations/poster.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --paper: #f1e9dc;
+    --card: #fbf6ee;
+    --ink: #171310;
+    --muted: #6f6252;
+    --rule: #ded2bf;
+    --accent: #a8451b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: var(--sans); font-size: 17px; line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 20px 44px; }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+  .bar .back, .bar .mark { text-decoration: none; font-size: 15px; color: var(--muted); min-height: 44px; display: inline-flex; align-items: center; }
+  .bar .mark { font-family: var(--serif); font-size: 20px; color: var(--ink); letter-spacing: .02em; }
+
+  .kicker { font-size: 11px; letter-spacing: .15em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: 42px; line-height: 1.02; letter-spacing: -0.015em; margin: 0 0 10px; }
+  .sub { font-family: var(--serif); font-size: 18px; color: #3a2f26; margin: 0 0 4px; }
+  .meta { font-size: 14px; color: var(--muted); margin: 0 0 22px; }
+
+  /* the plate is the film's own title card, and becomes the player */
+  .plate {
+    position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+    background:
+      radial-gradient(38% 46% at 82% 92%, rgba(255,186,110,.40) 0%, rgba(238,158,72,.16) 46%, rgba(232,150,64,0) 100%),
+      radial-gradient(78% 96% at 86% 100%, rgba(196,110,44,.34) 0%, rgba(196,110,44,.08) 52%, rgba(196,110,44,0) 100%),
+      radial-gradient(130% 110% at 40% -10%, #2a211a 0%, #17110c 52%, #0d0906 100%);
+    color: #f2e7d4;
+    box-shadow: 0 1px 2px rgba(23,19,16,.10), 0 12px 30px -18px rgba(23,19,16,.55);
+  }
+  .plate .inner {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    justify-content: flex-end; padding: 18px 20px;
+  }
+  .plate .pk { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: rgba(242,231,212,.55); margin: 0 0 auto; }
+  .plate .pt { font-family: var(--serif); font-size: clamp(24px, 7.4vw, 32px); letter-spacing: .2em; text-transform: uppercase; margin: 0; }
+  .plate .pr { width: 44px; height: 1px; background: rgba(242,231,212,.35); margin: 10px 0 9px; }
+  .plate .ps { font-family: var(--serif); font-size: 13px; color: rgba(242,231,212,.66); margin: 0; }
+  .plate iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .play {
+    position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
+    width: 62px; height: 62px; border-radius: 50%;
+    border: 1px solid rgba(242,231,212,.5); background: rgba(242,231,212,.14);
+    backdrop-filter: blur(2px); color: #f7efe0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .play svg { width: 22px; height: 22px; margin-inline-start: 3px; }
+
+  .status { font-size: 14px; color: var(--muted); margin: 12px 2px 0; }
+  .status a { color: var(--accent); text-decoration: none; }
+
+  section { margin-top: 36px; }
+  h2 {
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+    font-weight: 600; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule);
+  }
+
+  .bt { font-family: var(--serif); font-size: 27px; margin: 0; line-height: 1.15; }
+  .ba { color: var(--muted); font-size: 15px; margin: 3px 0 12px; }
+  .bb { margin: 0 0 16px; color: #2a211a; }
+  .facts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .facts li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .facts li span:first-child { color: var(--muted); }
+  .facts a { color: var(--accent); text-decoration: none; }
+
+  .lines { list-style: none; margin: 0; padding: 0; counter-reset: l; }
+  .lines li {
+    counter-increment: l; position: relative; padding: 0 0 20px 34px;
+    font-family: var(--serif); font-size: 19px; line-height: 1.42; color: #221a14;
+  }
+  .lines li::before {
+    content: counter(l, decimal-leading-zero); position: absolute; left: 0; top: 5px;
+    font-family: var(--sans); font-size: 11px; letter-spacing: .1em; color: var(--accent);
+  }
+  .lines li:last-child { padding-bottom: 0; }
+  .note { font-size: 13.5px; color: var(--muted); margin: 14px 0 0; }
+
+  .shorts { list-style: none; margin: 0; padding: 0; }
+  .short { border-top: 1px solid var(--rule); }
+  .short:last-child { border-bottom: 1px solid var(--rule); }
+  .short .row {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 14px 0; background: none; border: 0; text-align: left;
+    font: inherit; color: inherit; min-height: 64px;
+  }
+  .short .n { font-size: 11px; letter-spacing: .1em; color: var(--accent); min-width: 18px; }
+  .short .txt { flex: 1; min-width: 0; }
+  .short .idea, .short .ln { display: block; }
+  .short .idea { font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); margin: 0 0 3px; }
+  .short .ln { font-family: var(--serif); font-size: 17px; line-height: 1.35; margin: 0; }
+  .short .go { font-size: 13px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .short .go:empty { display: none; }
+  .short.ready .go { color: var(--accent); font-weight: 600; }
+  .frame9 { width: 100%; aspect-ratio: 9 / 16; margin: 4px 0 16px; border-radius: 12px; overflow: hidden; background: #0e0a07; }
+  .frame9 iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+  .close { margin-top: 40px; padding: 26px 20px; background: var(--card); border: 1px solid var(--rule); border-radius: 16px; }
+  .close .q { font-family: var(--serif); font-size: 24px; line-height: 1.3; margin: 0 0 14px; color: #221a14; }
+  .close .p { margin: 0 0 20px; color: #2a211a; font-size: 16px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; min-height: 52px;
+    padding: 0 22px; border-radius: 12px; background: var(--accent); color: #fff;
+    text-decoration: none; font-size: 16px; font-weight: 600;
+  }
+
+  footer { margin-top: 30px; border-top: 1px solid var(--rule); padding-top: 18px; color: var(--muted); font-size: 13px; }
+  footer p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="bar">
+    <a class="back" href="../">← Films</a>
+    <a class="mark" href="../../" dir="rtl" lang="ar">وقت</a>
+  </header>
+
+  <p class="kicker">Film 01 · in production</p>
+  <h1>Meditations</h1>
+  <p class="sub">Marcus Aurelius, notes to himself, 170–180 AD</p>
+  <p class="meta">7 min · English narration</p>
+
+  <figure class="plate" data-slot style="margin:0">
+    <div class="inner">
+      <p class="pk">A book that was never meant to be read</p>
+      <p class="pt">Meditations</p>
+      <span class="pr"></span>
+      <p class="ps">Marcus Aurelius · notes to himself</p>
+    </div>
+    <button class="play" type="button" data-yt="" aria-label="Play the film" hidden>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+    </button>
+  </figure>
+  <p class="status" id="status">The film is being finished. It plays here. <a href="https://www.youtube.com/channel/UCZu03NRjHSsPgxuquot4Qkw" rel="noopener">The channel ↗</a></p>
+
+  <section>
+    <h2>The book</h2>
+    <p class="bt">Meditations</p>
+    <p class="ba">Marcus Aurelius · Roman emperor, 161–180 AD</p>
+    <p class="bb">Written in Greek over the last decade of his life, at night, on campaign, with no reader in mind. He was the most powerful man in his world and he could not order more time.</p>
+    <ul class="facts">
+      <li><span>Translation</span><span>George Long, 1862</span></li>
+      <li><span>Rights</span><span>Public domain</span></li>
+      <li><span>Read it free</span><a href="https://www.gutenberg.org/ebooks/15877" rel="noopener">Project Gutenberg ↗</a></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Lines worth keeping</h2>
+    <ol class="lines">
+      <li>You could leave life right now. Let that decide what you do, and what you say, and what you think.</li>
+      <li>He could order almost anything. He could not order more time.</li>
+      <li>Most of the pain in a life comes from treating the second list as if it were the first.</li>
+      <li>The second list is not the enemy. It is the material.</li>
+      <li>The rehearsal is not pessimism. It is putting your feet under you before the floor moves.</li>
+      <li>The book is not a record of calm. It is a record of practice.</li>
+    </ol>
+    <p class="note">Every line here is spoken in the film.</p>
+  </section>
+
+  <section>
+    <h2>Six shorts</h2>
+    <p class="note" style="margin:0 0 14px">One idea each, cut from the same narration. They land on the channel with the film, and each one plays here when it does.</p>
+    <ol class="shorts">
+      <li class="short" data-slot>
+        <div class="row">
+          <span class="n">01</span>
+          <span class="txt"><span class="idea">The hour</span><span class="ln">“You could leave life right now.”</span></span>
+        </div>
+        <button type="button" data-yt="" hidden aria-label="Play short 1"></button>
+      </li>
+      <li class="short" data-slot>
+        <div class="row">
+          <span class="n">02</span>
+          <span class="txt"><span class="idea">The two lists</span><span class="ln">“There are two kinds of things.”</span></span>
+        </div>
+        <button type="button" data-yt="" hidden aria-label="Play short 2"></button>
+      </li>
+      <li class="short" data-slot>
+        <div class="row">
+          <span class="n">03</span>
+          <span class="txt"><span class="idea">The morning rehearsal</span><span class="ln">“People will be rude, and ungrateful, and dishonest. You will meet them.”</span></span>
+        </div>
+        <button type="button" data-yt="" hidden aria-label="Play short 3"></button>
+      </li>
+      <li class="short" data-slot>
+        <div class="row">
+          <span class="n">04</span>
+          <span class="txt"><span class="idea">The view from above</span><span class="ln">“It is not contempt. It is scale.”</span></span>
+        </div>
+        <button type="button" data-yt="" hidden aria-label="Play short 4"></button>
+      </li>
+      <li class="short" data-slot>
+        <div class="row">
+          <span class="n">05</span>
+          <span class="txt"><span class="idea">Not a book of calm</span><span class="ln">“The book is not a record of calm. It is a record of practice.”</span></span>
+        </div>
+        <button type="button" data-yt="" hidden aria-label="Play short 5"></button>
+      </li>
+      <li class="short" data-slot>
+        <div class="row">
+          <span class="n">06</span>
+          <span class="txt"><span class="idea">The emperor without time</span><span class="ln">“He could order almost anything. He could not order more time.”</span></span>
+        </div>
+        <button type="button" data-yt="" hidden aria-label="Play short 6"></button>
+      </li>
+    </ol>
+  </section>
+
+  <section class="close">
+    <p class="q">He had a notebook. That was the whole technology.</p>
+    <p class="p">Waqt is the smallest version of it. Write the hour the way you would say it out loud, and it gives you the exact time. Free, no account, works without internet.</p>
+    <a class="btn" href="../../">Open Waqt →</a>
+  </section>
+
+  <footer>
+    <p>A Waqt film. Meditations is in the public domain.</p>
+  </footer>
+</div>
+
+<script>
+/* Click-to-load. Nothing from YouTube is requested until a play button is
+   pressed: the page has no third-party bytes on it and no poster image to
+   download. A short or a film that is not up yet has an empty data-yt, so its
+   button stays hidden and the row shows its state instead.
+
+   To put a video on the page, set its id:
+     <button data-yt="dQw4w9WgXcQ" ...>          (the film)
+     <button data-yt="dQw4w9WgXcQ" hidden ...>   (a short, same attribute)
+   Nothing else changes. */
+(function () {
+  function player(id, vertical) {
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
+      '?autoplay=1&rel=0&playsinline=1&modestbranding=1';
+    f.title = vertical ? 'A Waqt short' : 'Meditations — a Waqt film';
+    f.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture; web-share; fullscreen';
+    f.setAttribute('allowfullscreen', '');
+    return f;
+  }
+
+  var filmBtn = document.querySelector('.plate .play');
+  var status = document.getElementById('status');
+  if (filmBtn) {
+    var fid = filmBtn.getAttribute('data-yt');
+    if (!fid) { filmBtn.hidden = true; }
+    else {
+      filmBtn.hidden = false;
+      if (status) status.hidden = true;
+      filmBtn.addEventListener('click', function () {
+        var slot = filmBtn.closest('[data-slot]');
+        slot.replaceChildren(player(fid, false));
+      });
+    }
+  }
+
+  document.querySelectorAll('.short').forEach(function (li) {
+    var btn = li.querySelector('[data-yt]');
+    var id = btn && btn.getAttribute('data-yt');
+    if (!id) return;
+    li.classList.add('ready');
+    var row = li.querySelector('.row');
+    var go = row.querySelector('.go');
+    if (!go) { go = document.createElement('span'); go.className = 'go'; row.appendChild(go); }
+    go.textContent = 'Watch';
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    function open() {
+      if (li.querySelector('.frame9')) return;
+      var box = document.createElement('div');
+      box.className = 'frame9';
+      box.appendChild(player(id, true));
+      row.insertAdjacentElement('afterend', box);
+    }
+    row.addEventListener('click', open);
+    row.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

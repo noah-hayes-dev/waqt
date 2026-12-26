@@ -4,7 +4,7 @@
  * cache is the app. Nothing here talks to a server, and nothing is tracked.
  */
 
-const CACHE = 'waqt-v12';
+const CACHE = 'waqt-v13';
 const SHELL = [
   './',
   './index.html',
@@ -14,6 +14,8 @@ const SHELL = [
   './icon-512.png',
   './maskable-512.png',
   './apple-touch-icon.png',
+  './films/',
+  './films/meditations/',
 ];
 
 self.addEventListener('install', (event) => {
@@ -46,10 +48,13 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((response) => {
           const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+          // Cache the page under its own address. Storing every navigation as
+          // './index.html' would serve the films page as the tool the next time
+          // the tool is opened without a connection.
+          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
           return response;
         })
-        .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))
+        .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')).then((hit) => hit || caches.match('./')))
     );
     return;
   }

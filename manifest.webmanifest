@@ -49,6 +49,11 @@
       "name": "مواقيت النهاردة",
       "short_name": "المواقيت",
       "url": "./?prayer=1"
+    },
+    {
+      "name": "أفلام وقت",
+      "short_name": "أفلام",
+      "url": "./films/"
     }
   ],
   "share_target": {
